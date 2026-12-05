@@ -112,6 +112,8 @@ tr.row.de td:first-child{border-left:4px solid #7a1f1f}
 #tbl td,#tbl th{padding-left:6px;padding-right:6px}
 #tbl .pb{width:45px!important;min-width:45px}
 .cbtn{border-color:#be185d;color:#be185d}.cbtn:not([disabled]):hover{background:#be185d!important;color:#fff!important}
+.persIn{width:52px;padding:4px 4px;border:1.5px solid #1f4e79;border-radius:6px;font:800 15px Segoe UI,Arial;text-align:center;color:#1f2a44;background:#f3f7fb}
+.persIn:focus{outline:2px solid #b8860b;background:#fff}
 .mbtn:hover{background:#1f4e79;color:#fff}
 .mapmodal{position:fixed;inset:0;background:rgba(15,20,35,.6);display:flex;align-items:center;justify-content:center;z-index:2000}
 .mapmodal.hide{display:none}
@@ -284,8 +286,8 @@ tr.row.de td:first-child{border-left:4px solid #7a1f1f}
   </div>
   <div style="background:#f3fbf5;border:1px solid #b7dfc2;border-radius:10px;padding:12px 14px;margin-top:12px">
     <b>Modo 100% automático (opcional, en computadora):</b>
-    <p style="margin:6px 0">Instala la extensión gratuita <b>Tampermonkey</b> en Chrome, crea un script nuevo y pega este código. Desde ahí, al tocar <b>🔄 Actualizar desde BEES</b> los datos llegan solos, sin tocar el favorito.</p>
-    <p style="text-align:center;margin:8px 0"><button class="btn btn-l" id="beesUSCopy">📋 Copiar script</button> <button class="btn btn-l" id="beesUS">⬇ Descargar script</button></p>
+    <p style="margin:6px 0">Instala la extensión gratuita <b>Tampermonkey</b> en Chrome, crea un script nuevo y pega este código (botón <b>📋 Copiar script</b>). <b>No hagas doble clic</b> al archivo descargado: se pega dentro de Tampermonkey. Desde ahí, al tocar <b>🔄 Actualizar desde BEES</b> los datos llegan solos, sin tocar el favorito.</p>
+    <p style="text-align:center;margin:8px 0"><button class="btn btn-l" id="beesUSCopy">📋 Copiar script</button> <button class="btn btn-l" id="beesUS">⬇ Descargar script (.txt)</button></p>
   </div>
   <p class="mut" style="margin-top:10px">Mientras la pestaña de BEES siga abierta, el sistema se actualiza solo según lo que elijas en <b>Auto</b> (por defecto cada 15 min).</p>
 </div></div>
@@ -358,7 +360,7 @@ function procesar(rows){
   const C={
     cont:col('contador'),cant:col('cantidadentrega'),vol:col('volumen'),
     ruta:col('ruta'),trans:col('transporte'),cli:col('solic'),nom:col('nombre1',1),
-    calle:col('calle'),tel:col('telefono1'),cond:col('conductor1'),condN:col('nombre1',2),placa:col('tractor'),
+    calle:col('calle'),tel:col('telefono1'),cond2:col('conductor2'),cond:col('conductor1'),condN:col('nombre1',2),placa:col('tractor'),
     mat:col('material'),den:col('denominacion'),um:col('um',1),entrega:col('entrega'),fecha:col('feentrega')
   };
   const faltan=['cont','cant','vol'].filter(k=>C[k]<0);
@@ -370,7 +372,7 @@ function procesar(rows){
     const cont=num(g(r,'cont')),cant=num(g(r,'cant')),vol=num(g(r,'vol'));
     LINES.push({
       ruta:String(g(r,'ruta')||'(sin ruta)').trim(),trans:String(g(r,'trans')||'(sin transporte)').trim(),
-      cli:String(g(r,'cli')||'').trim(),nom:String(g(r,'nom')||'').trim(),calle:String(g(r,'calle')||'').trim(),tel:String(g(r,'tel')||'').trim(),
+      cli:String(g(r,'cli')||'').trim(),nom:String(g(r,'nom')||'').trim(),calle:String(g(r,'calle')||'').trim(),tel:String(g(r,'tel')||'').trim(),cond2:String(g(r,'cond2')||'').trim(),
       cond:String(g(r,'condN')||g(r,'cond')||'').trim(),condCod:String(g(r,'cond')||'').trim(),placa:String(g(r,'placa')||'').trim(),
       mat:String(g(r,'mat')||'').trim(),den:String(g(r,'den')||'').trim(),um:String(g(r,'um')||'').trim(),
       entrega:String(g(r,'entrega')||'').trim(),fecha:g(r,'fecha'),
@@ -653,8 +655,8 @@ function avAgrupar(rows,view){
 }
 
 const AVCOLS={
-  ruta:[['key','Ruta'],['unid','Transporte / Placa']],
-  tour:[['key','Transporte'],['unid','Ruta / Placa']],
+  ruta:[['key','Ruta'],['unid','Transporte / Placa'],['pers','Pers.','n']],
+  tour:[['key','Transporte'],['unid','Ruta / Placa'],['pers','Pers.','n']],
   cd:[['key','CD'],['nT','Transportes','n']]
 };
 const MCOLS=[['tot','Clien.','n'],['at','Atend.','n'],['par','Parc.','n'],['mod','Modul.','n'],['cur','En curso','n'],['pen','Pend.','n'],['avance','Avance','n'],['hlP','HL Prog.','n'],['hlE','HL Entr.','n'],['hlR','HL Rech.','n'],['hlPen','HL Pend.','n']];
@@ -698,8 +700,8 @@ function avRender(){
         h+=`<tr class="det"><td colspan="${cols.length}"><div style="padding:8px 14px 12px"><table><thead><tr>${CLICOLS.map(([,t,n])=>`<th class="${n||''}">${t}</th>`).join('')}</tr></thead><tbody>${it.map(r=>'<tr>'+cliTds(r)+'</tr>').join('')}</tbody></table></div></td></tr>`;
       }
     }
-    const t=met(rows);
-    h+='</tbody><tfoot><tr>'+cols.map(([k,,n],i)=>i===0?`<td>TOTAL (${g.length})</td>`:MCOLS.some(c=>c[0]===k)?tdM(t,k,n):'<td></td>').join('')+'</tr></tfoot>';
+    const t=met(rows),pTot=g.reduce((s,o)=>s+(+persDe(o)||0),0);
+    h+='</tbody><tfoot><tr>'+cols.map(([k,,n],i)=>i===0?`<td>TOTAL (${g.length})</td>`:k==='pers'?`<td class="n" title="Total de personas en ruta">👥 ${pTot}</td>`:MCOLS.some(c=>c[0]===k)?tdM(t,k,n):'<td></td>').join('')+'</tr></tfoot>';
     $('#aCnt').textContent=g.length+' registros · '+rows.length+' clientes';
   }
   $('#aTit').textContent={ruta:'Avance por Ruta',tour:'Avance por Transporte',cliente:'Detalle por Cliente',cd:'Avance por Centro de Distribución'}[V];
@@ -709,6 +711,7 @@ function tdM(o,k,n){
   if(k==='map'){const nc=o.items.filter(r=>COPY_ST.includes(r.st)).length;
     return `<td style="text-align:center;white-space:nowrap"><div style="display:flex;gap:4px;justify-content:center"><button class="mbtn" data-map="${esc(o.key)}">🗺 Ver</button><button class="mbtn cbtn" style="${nc?'':'opacity:.35'}" data-copy="${esc(o.key)}" title="Copiar códigos de clientes en modulación y pendientes"${nc?'':' disabled'}>📋 ${nc}</button></div></td>`}
   if(k==='avance')return `<td class="n" style="min-width:70px"><b>${fmt(o.avance,1)}%</b>${stack(o)}</td>`;
+  if(k==='pers'){const v=persDe(o);return `<td class="n"><input type="number" min="0" max="20" class="persIn" data-t="${esc(o.toursS)}" data-r="${esc(o.rutasS!=='—'?o.rutasS:'')}" value="${v}" placeholder="–" title="Personas en la unidad (conductor + ayudantes)"></td>`}
   if(k==='unid'){const a=AV.view==='tour'?o.rutasS:o.toursS;return `<td class="u">${esc(a)}<br><span>${esc(o.placasS)}</span>${AV.view==='tour'&&o.tstS?'<br><span>'+esc(o.tstS)+'</span>':''}</td>`}
   if(k==='efec')return `<td class="n">${o.cerr?fmt(o.efec,1)+'%':'—'}</td>`;
   if(k==='hlPen')return `<td class="n" style="color:#be185d;font-weight:800">${fmt(o.hlPen,2)}</td>`;
@@ -735,6 +738,7 @@ document.querySelectorAll('.avtab').forEach(t=>t.onclick=()=>{
 ['#aCD','#aFe','#aOp','#aEs'].forEach(id=>$(id).onchange=()=>{AV.open.clear();avRender()});
 $('#aq').oninput=avRender;
 $('#aTbl').onclick=e=>{
+  if(e.target.closest('.persIn'))return;
   const mb=e.target.closest('[data-map]');if(mb){abrirMapa(mb.dataset.map);return}
   const cb=e.target.closest('[data-copy]');if(cb){copiarCodigos(cb.dataset.copy);return}
   const th=e.target.closest('th[data-k]');
@@ -746,8 +750,8 @@ $('#aTbl').onclick=e=>{
 $('#avExp').onclick=()=>{
   const {rows}=avDatos(),wb=XLSX.utils.book_new(),r3=n=>Math.round(n*1000)/1000;
   const grp=(view,extra)=>avAgrupar(rows,view).sort((a,b)=>a.avance-b.avance).map(o=>({...extra(o),Clientes:o.tot,Atendidos:o.at,Parciales:o.par,'En modulacion':o.mod,'En curso':o.cur,Pendientes:o.pen,'Avance %':r3(o.avance),'HL Programado':r3(o.hlP),'HL Entregado':r3(o.hlE),'HL Rechazado':r3(o.hlR),'HL Pendiente':r3(o.hlPen)}));
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(grp('ruta',o=>({Ruta:o.lbl,CD:o.dcs,Transporte:o.toursS,Placa:o.placasS}))),'Por Ruta');
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(grp('tour',o=>({Transporte:o.key,Ruta:o.rutasS,CD:o.dcs,Placa:o.placasS,'Estado ruta':o.tstS}))),'Por Transporte');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(grp('ruta',o=>({Ruta:o.lbl,CD:o.dcs,Transporte:o.toursS,Placa:o.placasS,Personas:+persDe(o)||''}))),'Por Ruta');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(grp('tour',o=>({Transporte:o.key,Ruta:o.rutasS,CD:o.dcs,Placa:o.placasS,Personas:+persDe(o)||'','Estado ruta':o.tstS}))),'Por Transporte');
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(grp('cd',o=>({CD:o.key,Transportes:o.nT}))),'Por CD');
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet([...rows].sort((a,b)=>a.tour.localeCompare(b.tour)||a.orden-b.orden).map(r=>({CD:r.dc,Ruta:r.ruta,Transporte:r.tour,Placa:r.placa,Orden:r.orden,Codigo:r.cli,Cliente:r.nom,Estado:estN(r.st),Reprogramaciones:r.reprog,Llegada:hora(r.lleg),Fin:hora(r.fin),Motivo:r.motivo,'HL Programado':r.hlP,'HL Entregado':r.hlE,'HL Rechazado':r.hlR}))),'Por Cliente');
   const c=AV.files.BK36?.corte||AV.files.BK82?.corte||'';
@@ -1318,13 +1322,16 @@ const BM_HREF='javascript:'+encodeURIComponent(AGENT_CODE);
 const USERSCRIPT=`// ==UserScript==
 // @name         Control de Entregas - BEES automático
 // @namespace    control-entregas
-// @version      1.0
+// @version      1.1
 // @description  Envía automáticamente los datos de BK36/BK82 al sistema Control de Entregas cuando BEES se abre desde el sistema.
 // @match        https://deliver-portal.bees-platform.com/*
 // @grant        none
 // @run-at       document-idle
 // ==/UserScript==
-(function(){if(!window.opener)return;            // solo cuando BEES se abrió desde el sistema
+(function(){
+  // aviso visible para confirmar que el script está instalado y funcionando
+  const aviso=(m,c)=>{const d=document.createElement('div');d.style.cssText='position:fixed;z-index:999999;right:14px;bottom:14px;max-width:360px;color:#fff;padding:10px 14px;border-radius:10px;font:bold 13px sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);background:'+c;d.textContent=m;(document.body||document.documentElement).appendChild(d);setTimeout(()=>d.remove(),8000)};
+  if(!window.opener){aviso('🟡 Script Control de Entregas ACTIVO. Para enviar datos, abre BEES desde el botón 🔄 Actualizar desde BEES del sistema.','#8a6408');return}
   let n=0;const t=setInterval(()=>{n++;if(localStorage.getItem('authHeader')||n>40){clearInterval(t);
   ${AGENT_CODE}
   }},1500);})();`;
@@ -1354,7 +1361,7 @@ const copiar=async(txt,msg)=>{let ok=false;try{await navigator.clipboard.writeTe
   if(!ok){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(e){}ta.remove()}
   toast(ok?msg:'No se pudo copiar')};
 $('#beesCopy').onclick=()=>copiar(BM_HREF,'📋 Código copiado: pégalo en la dirección del favorito');
-$('#beesUS').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([USERSCRIPT],{type:'text/javascript'}));a.download='control_entregas_bees.user.js';document.body.appendChild(a);a.click();a.remove()};
+$('#beesUS').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([USERSCRIPT],{type:'text/plain'}));a.download='control_entregas_bees_TAMPERMONKEY.txt';document.body.appendChild(a);a.click();a.remove()};
 $('#beesUSCopy').onclick=()=>copiar(USERSCRIPT,'📋 Script copiado: pégalo en un script nuevo de Tampermonkey');
 $('#beesAuto').onchange=programarAuto;
 try{const m=localStorage.getItem(AUTO_KEY);if(m!==null)$('#beesAuto').value=m}catch(e){}
@@ -1379,6 +1386,31 @@ window.addEventListener('message',async e=>{
   toast('✔ Avance actualizado desde BEES · '+res);
   setTimeout(()=>$('#beesM').classList.add('hide'),1500);
 });
+
+// ---------- Personas por ruta (ingresadas por el usuario) ----------
+// Se guardan por transporte (del día) y por ruta (para sugerir el mismo número otro día).
+const PERS_KEY='ce_personas_v1';
+let PERS={t:{},r:{}};try{PERS=Object.assign(PERS,JSON.parse(localStorage.getItem(PERS_KEY)||'{}'))}catch(e){}
+function persDe(o){
+  const ts=String(o.toursS||o.key||'').split(', ').filter(Boolean),rs=String(o.rutasS||'').split(', ').filter(x=>x&&x!=='—');
+  let tot=0,hay=false;
+  for(const t of ts){let v=PERS.t[t];
+    if(v==null){const r=(LINES.find(l=>l.trans===t)||{}).ruta||rs[0];if(r&&PERS.r[r]!=null)v=PERS.r[r]}
+    if(v==null){const l=LINES.find(l=>l.trans===t);if(l)v=1+(l.cond2?1:0)}   // del Excel: conductor + conductor 2
+    if(v!=null&&v!==''){tot+=+v;hay=true}}
+  return hay?tot:'';
+}
+$('#aTbl').addEventListener('change',e=>{
+  const i=e.target.closest('.persIn');if(!i)return;
+  const v=i.value===''?null:Math.max(0,Math.min(20,Math.round(+i.value)));
+  const ts=i.dataset.t.split(', ').filter(Boolean);
+  // si una fila agrupa varios transportes, el número va al primero y el resto queda en 0
+  ts.forEach((t,ix)=>{if(v==null)delete PERS.t[t];else PERS.t[t]=ix?0:v});
+  i.dataset.r.split(', ').filter(Boolean).forEach(r=>{if(v!=null&&ts.length===1)PERS.r[r]=v});
+  try{localStorage.setItem(PERS_KEY,JSON.stringify(PERS))}catch(err){}
+  avRender();
+});
+$('#aTbl').addEventListener('keydown',e=>{if(e.target.classList.contains('persIn')&&e.key==='Enter')e.target.blur()});
 </script>
 </body>
 </html>
