@@ -225,6 +225,9 @@ tr.row.de td:first-child{border-left:4px solid #7a1f1f}
     <div class="slot" id="slotMae"><b>🗺 Maestro clientes</b><div class="st" id="stMae">Sin maestro — carga MAESTRO_SATELITE y maestro_clientes_bk36 (.xlsx)</div></div>
     <input type="file" id="maeFile" accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.ms-excel.sheet.macroEnabled.12,.xlsx,.xls,.xlsm,text/csv,text/comma-separated-values,application/csv,text/plain,.csv" multiple class="hide">
     <div class="avbtn">
+      <button class="btn btn-p" id="beesBtn" style="background:#1e8e3e">🔄 Actualizar desde BEES</button>
+      <select id="beesAuto" title="Actualización automática desde BEES" style="padding:7px;border:1px solid var(--line);border-radius:8px;font-weight:600"><option value="0">Auto: apagado</option><option value="5">Auto: cada 5 min</option><option value="10">Auto: cada 10 min</option><option value="15" selected>Auto: cada 15 min</option><option value="30">Auto: cada 30 min</option><option value="60">Auto: cada 60 min</option></select>
+      <div id="beesMini" class="mut" style="font-size:11px;line-height:1.3"></div>
       <button class="btn btn-p" id="avLoad">⟳ Actualizar (cargar los 2 CSV)</button>
       <button class="btn btn-l hide" id="avExp">Exportar a Excel</button>
     </div>
@@ -264,6 +267,29 @@ tr.row.de td:first-child{border-left:4px solid #7a1f1f}
  </div>
 </main>
 
+<div class="mapmodal hide" id="beesM"><div class="mbox" style="width:min(620px,96vw);height:auto;max-height:92vh;overflow:auto;padding:20px 22px">
+  <div style="display:flex;align-items:center;gap:10px"><b style="font-size:18px">🔄 Actualizar desde BEES</b><div style="flex:1"></div><button class="btn btn-l" id="beesClose">✕</button></div>
+  <div id="beesEstado" class="warn" style="margin:12px 0">Esperando datos de BEES…</div>
+  <ol style="line-height:1.7;padding-left:20px;margin:6px 0 14px">
+    <li>Se abrió una pestaña con el portal <b>BEES Deliver</b> (si no se abrió, <a href="#" id="beesReabrir">ábrela aquí</a>). Inicia sesión si te lo pide.</li>
+    <li>En esa pestaña, toca el favorito <b>📥 Enviar a Control de Entregas</b>.</li>
+    <li>Listo: los CSV del <b>BK36</b> y <b>BK82</b> del día se cargan solos aquí.</li>
+  </ol>
+  <div style="background:#f3f7fb;border:1px solid var(--line);border-radius:10px;padding:12px 14px">
+    <b>Primera vez — guardar el favorito (una sola vez):</b>
+    <p style="margin:6px 0">En computadora: <b>arrastra</b> este botón a tu barra de favoritos de Chrome.</p>
+    <p style="text-align:center;margin:10px 0"><a id="beesBm" class="btn btn-p" style="text-decoration:none;display:inline-block;cursor:grab">📥 Enviar a Control de Entregas</a></p>
+    <p style="margin:6px 0" class="mut">En celular: crea un favorito cualquiera, edítalo, ponle de nombre <b>Enviar a Control de Entregas</b> y en la dirección pega el código (botón de abajo). Luego, estando en BEES, escribe ese nombre en la barra de direcciones y tócalo.</p>
+    <p style="text-align:center;margin:8px 0"><button class="btn btn-l" id="beesCopy">📋 Copiar código del favorito</button></p>
+  </div>
+  <div style="background:#f3fbf5;border:1px solid #b7dfc2;border-radius:10px;padding:12px 14px;margin-top:12px">
+    <b>Modo 100% automático (opcional, en computadora):</b>
+    <p style="margin:6px 0">Instala la extensión gratuita <b>Tampermonkey</b> en Chrome, crea un script nuevo y pega este código. Desde ahí, al tocar <b>🔄 Actualizar desde BEES</b> los datos llegan solos, sin tocar el favorito.</p>
+    <p style="text-align:center;margin:8px 0"><button class="btn btn-l" id="beesUSCopy">📋 Copiar script</button> <button class="btn btn-l" id="beesUS">⬇ Descargar script</button></p>
+  </div>
+  <p class="mut" style="margin-top:10px">Mientras la pestaña de BEES siga abierta, el sistema se actualiza solo según lo que elijas en <b>Auto</b> (por defecto cada 15 min).</p>
+</div></div>
+
 <div class="mapmodal hide" id="mapM"><div class="mbox">
   <div class="mhead"><div><b id="mTit">Mapa de avance</b><div class="mut" id="mSub"></div></div><div class="sp" style="flex:1"></div>
     <label class="mut">Tamaño burbuja: <select id="mSize"><option value="hlP">HL programado</option><option value="hlE">HL entregado</option></select></label>
@@ -287,7 +313,7 @@ const num=v=>{if(v==null||v==='')return 0;if(typeof v==='number')return v;const 
 let LINES=[],VIEW='ruta',SORT={k:'hl',d:-1},OPEN=new Set(),FILE='';
 
 // ---------- Operadores ----------
-const CFG_DEF={de:'DOS ESPARTANOS OPERADOR LOGISTICO E.I.R.L.',rutas:['BK3601','BK3623','BK3656','BK3658'],otro:'OTRAS RUTAS'};
+const CFG_DEF={de:'DOS ESPARTANOS OPERADOR LOGISTICO E.I.R.L.',rutas:['BK3601','BK3623','BK3656','BK3658','BK3675','BK3676'],otro:'OTRAS RUTAS'};
 const CFG=CFG_DEF;
 const opDe=ruta=>CFG.rutas.map(r=>r.toUpperCase()).includes(String(ruta).toUpperCase())?CFG.de:CFG.otro;
 const esDE=op=>op===CFG.de;
@@ -826,15 +852,27 @@ function initMap(){
   const OSM='© OpenStreetMap',ESRI='© Esri';
   const t=(u,o)=>L.tileLayer(u,Object.assign({maxZoom:19},o));
   const relieve=()=>t('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}',{opacity:.35,attribution:ESRI,maxNativeZoom:16});
+  const osm=()=>t('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:OSM});
+  const esri=(srv,o)=>t(`https://server.arcgisonline.com/ArcGIS/rest/services/${srv}/MapServer/tile/{z}/{y}/{x}`,Object.assign({attribution:ESRI},o));
   const bases={
-    'Calles + relieve':L.layerGroup([t('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:OSM}),relieve()]),
-    'Calles y avenidas':t('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{attribution:ESRI}),
-    'Topográfico (cerros)':t('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:OSM+' · OpenTopoMap'}),
-    'Satélite':L.layerGroup([t('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:ESRI}),
-               t('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{attribution:ESRI})]),
+    'Calles + relieve':esri('World_Topo_Map'),                                   // calles, avenidas y relieve de cerros
+    'Calles + relieve (OSM)':L.layerGroup([osm(),esri('Elevation/World_Hillshade',{opacity:.45,maxNativeZoom:16})]),
+    'Calles (OSM)':osm(),
     'Claro':t('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:20,attribution:OSM+' · © CARTO'})
   };
+  const RESPALDO='Calles + relieve (OSM)';
   bases['Calles + relieve'].addTo(MAP);
+  // si un fondo no carga en esta conexión, pasar al de respaldo y avisar
+  const hijos=l=>l.getLayers?l.getLayers():[l];
+  const probar=(layer,name)=>{
+    if(name===RESPALDO)return;
+    let ok=0;const cnt=()=>ok++;hijos(layer).forEach(x=>x.on('tileload',cnt));
+    setTimeout(()=>{hijos(layer).forEach(x=>x.off('tileload',cnt));
+      if(!ok&&MAP.hasLayer(layer)){MAP.removeLayer(layer);bases[RESPALDO].addTo(MAP);
+        toast(`⚠ El fondo "${name}" no carga en tu conexión. Cambié a "${RESPALDO}".`)}},5000);
+  };
+  MAP.on('baselayerchange',e=>probar(e.layer,e.name));
+  probar(bases['Calles + relieve'],'Calles + relieve');
   ZONAS.layer=L.layerGroup().addTo(MAP);
   L.control.layers(bases,{'⚠ Zonas de restricción':ZONAS.layer},{collapsed:innerWidth<820}).addTo(MAP);
   L.control.scale({imperial:false}).addTo(MAP);
@@ -1246,6 +1284,101 @@ async function copiarCodigos(key){
   if(ok)toast(`📋 ${cods.length} códigos copiados (${nm} en modulación · ${np} pendientes)`);
   else prompt('Copia los códigos (Ctrl+C):',cods.join(' '));
 }
+
+// =====================================================================
+//  ACTUALIZAR DESDE BEES — automático
+//  Un "agente" corre dentro del portal BEES (favorito o script de Tampermonkey),
+//  descarga los CSV de BK36/BK82 con la sesión del usuario y los envía al sistema
+//  cada vez que el sistema se lo pide (botón o cada X minutos).
+// =====================================================================
+const BEES_URL='https://deliver-portal.bees-platform.com/routes';
+const BEES_ORIGIN='https://deliver-portal.bees-platform.com';
+const AGENT_CODE=`(()=>{if(window.__ceAgent){window.__ceAgent.enviar();return}
+const T=(m,ok)=>{let d=document.getElementById('__ce');if(!d){d=document.createElement('div');d.id='__ce';d.style.cssText='position:fixed;z-index:999999;right:14px;bottom:14px;max-width:360px;color:#fff;padding:10px 14px;border-radius:10px;font:bold 13px sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3)';document.body.appendChild(d)}d.style.background=ok===false?'#b71c1c':'#1f2a44';d.textContent=m};
+const B='https://pe.services.mybees-platform.com/api',V='3cd49095-1122-4070-a2ef-cc291ec5c498';
+async function bajar(){const ah=localStorage.getItem('authHeader');if(!ah)throw new Error('Inicia sesión en BEES');
+const H=()=>({Authorization:ah,requestTraceId:crypto.randomUUID(),country:'PE'});
+const u=new URL(B+'/logistic-user-business-service/v1/distribution-centers');
+[['active','true'],['page','0'],['pageSize','20'],['vendorId',V],['projection','LOGISTIC_OPERATOR'],['sort','ASC'],['id','BK36'],['id','673f72d0a708fe6a3e19f9d2']].forEach(([k,x])=>u.searchParams.append(k,x));
+const r=await fetch(u,{headers:H()});if(r.status==401||r.status==403)throw new Error('Tu sesión de BEES venció: vuelve a iniciar sesión');
+const dcs=(await r.json()).content||[];if(!dcs.length)throw new Error('No encontré los CD BK36/BK82');
+const f=new Date().toLocaleDateString('en-CA',{timeZone:'America/Lima'}),hh=new Date().toLocaleTimeString('en-GB',{timeZone:'America/Lima',hour:'2-digit',minute:'2-digit'}).replace(':','h')+'m';
+const files=[];for(const d of dcs){const e=new URL(B+'/control-tower-business-service/v2/export-visits-data');e.searchParams.set('date',f);e.searchParams.set('distributionCenterId',d.id);e.searchParams.set('vendorId',d.vendorId||V);(d.logisticOperators||[]).forEach(o=>e.searchParams.append('logisticOperatorId',o.id||o));
+const x=await fetch(e,{headers:H()});if(x.status==401||x.status==403)throw new Error('Tu sesión de BEES venció: vuelve a iniciar sesión');if(!x.ok)throw new Error(d.externalId+': error '+x.status);files.push({dc:d.externalId,name:'routes-data_'+f+'_'+hh+'_'+d.externalId+'.csv',text:await x.text()})}return files}
+const conectado=()=>window.opener&&!window.opener.closed;
+async function enviar(){try{T('Control de Entregas: descargando datos de BEES…');const files=await bajar();
+if(conectado()){window.opener.postMessage({tipo:'bees-routes-data',files},'*');T('🟢 Control de Entregas conectado · última actualización '+new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})+' ('+files.map(F=>F.dc+': '+(F.text.split('\\n').filter(l=>l.trim()).length-1)).join(' · ')+'). Deja esta pestaña abierta.')}
+else{files.forEach(F=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([F.text],{type:'text/csv'}));a.download=F.name;document.body.appendChild(a);a.click();a.remove()});T('✔ Descargados '+files.length+' CSV en Descargas.')}}
+catch(err){T('⚠ '+err.message,false);if(conectado())window.opener.postMessage({tipo:'bees-error',msg:err.message},'*')}}
+window.addEventListener('message',e=>{if(e.source===window.opener&&e.data&&e.data.tipo==='pedir-bees')enviar()});
+window.__ceAgent={enviar};
+if(conectado())window.opener.postMessage({tipo:'bees-agente-listo'},'*');
+enviar()})()`;
+const BM_HREF='javascript:'+encodeURIComponent(AGENT_CODE);
+const USERSCRIPT=`// ==UserScript==
+// @name         Control de Entregas - BEES automático
+// @namespace    control-entregas
+// @version      1.0
+// @description  Envía automáticamente los datos de BK36/BK82 al sistema Control de Entregas cuando BEES se abre desde el sistema.
+// @match        https://deliver-portal.bees-platform.com/*
+// @grant        none
+// @run-at       document-idle
+// ==/UserScript==
+(function(){if(!window.opener)return;            // solo cuando BEES se abrió desde el sistema
+  let n=0;const t=setInterval(()=>{n++;if(localStorage.getItem('authHeader')||n>40){clearInterval(t);
+  ${AGENT_CODE}
+  }},1500);})();`;
+
+let beesWin=null,beesListo=false,beesTimer=null,beesUlt=null;
+const AUTO_KEY='ce_bees_auto_min';
+function beesVivo(){return beesWin&&!beesWin.closed}
+function estadoBees(html,tipo){const el=$('#beesEstado');el.innerHTML=html;
+  el.style.cssText='margin:12px 0;'+(tipo==='ok'?'background:#f3fbf5;border-color:#1e8e3e;color:#1e6b34':tipo==='err'?'background:#fdecea;border-color:#e57373;color:#8e1c1c':'');
+  $('#beesMini').innerHTML=html.replace(/<br>.*/,'');}
+function abrirBees(){beesListo=false;beesWin=window.open(BEES_URL,'bees_portal');
+  estadoBees('⏳ Esperando a BEES… En la pestaña de BEES toca el favorito <b>📥 Enviar a Control de Entregas</b> (con el script de Tampermonkey es automático).')}
+function pedirBees(){
+  if(beesVivo()&&beesListo){try{beesWin.postMessage({tipo:'pedir-bees'},BEES_ORIGIN);estadoBees('⏳ Pidiendo datos a BEES…');return true}catch(e){}}
+  return false}
+function programarAuto(){
+  clearInterval(beesTimer);const m=+$('#beesAuto').value;
+  try{localStorage.setItem(AUTO_KEY,String(m))}catch(e){}
+  if(m>0)beesTimer=setInterval(()=>{if(!pedirBees()&&!beesVivo())estadoBees('⚠ La pestaña de BEES está cerrada. Toca <b>🔄 Actualizar desde BEES</b> para reconectar.','err')},m*60000);
+}
+$('#beesBm').href=BM_HREF;
+$('#beesBm').onclick=e=>{e.preventDefault();toast('Arrastra este botón a tu barra de favoritos (no hagas clic aquí)')};
+$('#beesBtn').onclick=()=>{ if(!pedirBees()){ $('#beesM').classList.remove('hide'); abrirBees(); } };
+$('#beesReabrir').onclick=e=>{e.preventDefault();abrirBees()};
+$('#beesClose').onclick=()=>$('#beesM').classList.add('hide');
+const copiar=async(txt,msg)=>{let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
+  if(!ok){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(e){}ta.remove()}
+  toast(ok?msg:'No se pudo copiar')};
+$('#beesCopy').onclick=()=>copiar(BM_HREF,'📋 Código copiado: pégalo en la dirección del favorito');
+$('#beesUS').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([USERSCRIPT],{type:'text/javascript'}));a.download='control_entregas_bees.user.js';document.body.appendChild(a);a.click();a.remove()};
+$('#beesUSCopy').onclick=()=>copiar(USERSCRIPT,'📋 Script copiado: pégalo en un script nuevo de Tampermonkey');
+$('#beesAuto').onchange=programarAuto;
+try{const m=localStorage.getItem(AUTO_KEY);if(m!==null)$('#beesAuto').value=m}catch(e){}
+programarAuto();
+window.addEventListener('message',async e=>{
+  if(e.origin!==BEES_ORIGIN||!e.data)return;
+  if(e.data.tipo==='bees-agente-listo'){beesListo=true;if(!beesWin||beesWin.closed)beesWin=e.source;return}
+  if(e.data.tipo==='bees-error'){estadoBees('⚠ BEES: '+esc(e.data.msg),'err');toast('⚠ BEES: '+e.data.msg);return}
+  if(e.data.tipo!=='bees-routes-data')return;
+  beesListo=true;if(!beesWin||beesWin.closed)beesWin=e.source;
+  const files=(e.data.files||[]).filter(f=>f&&typeof f.text==='string'&&f.text.includes('poc_external_id'));
+  if(!files.length){toast('⚠ BEES no envió datos válidos');return}
+  slotHint=null;
+  const abiertos=new Set(AV.open);
+  await avLeer(files.map(f=>({name:f.name,text:async()=>f.text})));
+  abiertos.forEach(k=>AV.open.add(k));if(AV.rows.length)avRender();
+  if(SEC!=='AV')document.querySelector('.nav button[data-s=AV]').click();
+  beesUlt=new Date();
+  const res=files.map(f=>`${f.dc}: ${f.text.split('\n').filter(l=>l.trim()).length-1} clientes`).join(' · ');
+  const m=+$('#beesAuto').value;
+  estadoBees(`✔ Actualizado desde BEES ${beesUlt.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})} — ${res}${m?` · próxima en ${m} min`:''}`,'ok');
+  toast('✔ Avance actualizado desde BEES · '+res);
+  setTimeout(()=>$('#beesM').classList.add('hide'),1500);
+});
 </script>
 </body>
 </html>
