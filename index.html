@@ -279,6 +279,7 @@ tr.row.de td:first-child{border-left:4px solid #7a1f1f}
     <select id="rgOp"><option value="">Todos los registros</option></select>
     <input id="rgQ" placeholder="Buscar ruta, placa, transporte…">
     <button class="btn btn-p" id="rgExp">⬇ Exportar a Excel</button>
+    <button class="btn btn-p" id="rgDelSel" style="background:#be185d" title="Elimina los registros marcados">🗑 Eliminar seleccionados</button>
     <button class="btn btn-l" id="rgBak" title="Guarda una copia de todos los registros (archivo .json)">⬇ Respaldo</button>
     <button class="btn btn-l" id="rgImp" title="Recupera registros desde un respaldo .json">⬆ Importar respaldo</button>
     <input type="file" id="rgFile" accept="application/json,.json,text/plain" class="hide">
@@ -1473,7 +1474,7 @@ function rgSel(){const d=$('#rgDesde').value,h=$('#rgHasta').value,o=$('#rgOp').
 function rgUnicas(sel){const m=new Map();
   for(const r of [...sel].sort((a,b)=>b.guardado.localeCompare(a.guardado)))for(const x of r.rows){const k=r.fecha+'|'+x.ruta+'|'+x.transporte;if(!m.has(k))m.set(k,{...x,fecha:r.fecha})}
   return [...m.values()]}
-let RG_VER=null;
+let RG_VER=null;const RG_MARK=new Set();
 const RCOL=[['ruta','Ruta'],['transporte','Transporte / Placa'],['pers','Pers.','n'],['cli','Clien.','n'],['at','Atend.','n'],['par','Parc.','n'],['mod','Modul.','n'],['cur','En curso','n'],['pen','Pend.','n'],['avance','Avance','n'],['hlP','HL Prog.','n'],['hlE','HL Entr.','n'],['hlR','HL Rech.','n'],['hlPen','HL Pend.','n']];
 const rcell=(r,k,n)=>{
   if(k==='ruta')return `<td><b>${esc(r.ruta)}</b><br><span class="mut">${esc(r.cd||'')}</span>${r.de?' <span class="tag de">DOS ESPARTANOS</span>':''}</td>`;
@@ -1494,10 +1495,11 @@ function rgRender(){
     <div class="kpi"><div class="l">Avance</div><div class="v">${fmt(T.avance,1)}%</div><div class="s">${T.mod} en modulación</div></div>
     <div class="kpi"><div class="l">HL entregado</div><div class="v">${fmt(T.hlE,2)}</div><div class="s">de ${fmt(T.hlP,2)} prog. · pend. ${fmt(T.hlPen,2)}</div></div>`;
   // lista de registros
-  $('#rgTbl').innerHTML='<thead><tr><th>Fecha ruta</th><th>Corte</th><th>Filtro</th><th class="n">Rutas</th><th class="n">Pers.</th><th class="n">Clien.</th><th class="n">Atend.</th><th class="n">Pend.</th><th class="n">Avance</th><th class="n">HL Prog.</th><th class="n">HL Entr.</th><th class="n">HL Pend.</th><th>Registrado</th><th></th></tr></thead><tbody>'+
-    (sel.length?sel.map(r=>`<tr class="${RG_VER===r.id?'sel':''}"><td><b>${fmtF(r.fecha)}</b></td><td class="mut">${esc(r.corte||'')}</td><td>${esc(r.filtro)}</td><td class="n">${r.tot.rutas}</td><td class="n"><b>👥 ${r.tot.pers}</b></td><td class="n">${r.tot.cli}</td><td class="n">${r.tot.at}</td><td class="n">${r.tot.pen}</td><td class="n"><b>${fmt(r.tot.avance,1)}%</b></td><td class="n">${fmt(r.tot.hlP,2)}</td><td class="n hl">${fmt(r.tot.hlE,2)}</td><td class="n" style="color:#be185d;font-weight:800">${fmt(r.tot.hlPen,2)}</td><td class="mut">${new Date(r.guardado).toLocaleString('es-PE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</td>
-      <td style="white-space:nowrap"><button class="mbtn" data-ver="${r.id}">👁 Ver</button> <button class="mbtn cbtn" data-del="${r.id}" title="Eliminar registro">🗑</button></td></tr>`).join('')
-      :'<tr><td colspan="14" class="mut" style="padding:20px;text-align:center">Aún no hay registros. En <b>Avance de atenciones</b> usa el botón <b>💾 Registrar cuadro</b>.</td></tr>')+'</tbody>';
+  $('#rgTbl').innerHTML='<thead><tr><th style="width:30px"><input type="checkbox" id="rgAll" title="Marcar todos"></th><th>Fecha ruta</th><th>Corte</th><th>Filtro</th><th class="n">Rutas</th><th class="n">Pers.</th><th class="n">Clien.</th><th class="n">Atend.</th><th class="n">Pend.</th><th class="n">Avance</th><th class="n">HL Prog.</th><th class="n">HL Entr.</th><th class="n">HL Pend.</th><th>Registrado</th><th></th></tr></thead><tbody>'+
+    (sel.length?sel.map(r=>`<tr class="${RG_VER===r.id?'sel':''}"><td><input type="checkbox" class="rgChk" value="${r.id}"${RG_MARK.has(r.id)?' checked':''}></td><td><b>${fmtF(r.fecha)}</b></td><td class="mut">${esc(r.corte||'')}</td><td>${esc(r.filtro)}</td><td class="n">${r.tot.rutas}</td><td class="n"><b>👥 ${r.tot.pers}</b></td><td class="n">${r.tot.cli}</td><td class="n">${r.tot.at}</td><td class="n">${r.tot.pen}</td><td class="n"><b>${fmt(r.tot.avance,1)}%</b></td><td class="n">${fmt(r.tot.hlP,2)}</td><td class="n hl">${fmt(r.tot.hlE,2)}</td><td class="n" style="color:#be185d;font-weight:800">${fmt(r.tot.hlPen,2)}</td><td class="mut">${new Date(r.guardado).toLocaleString('es-PE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</td>
+      <td style="white-space:nowrap"><button class="mbtn" data-ver="${r.id}">👁 Ver</button> <button class="mbtn cbtn" data-del="${r.id}" title="Eliminar este registro">🗑 Eliminar</button></td></tr>`).join('')
+      :'<tr><td colspan="15" class="mut" style="padding:20px;text-align:center">Aún no hay registros. En <b>Avance de atenciones</b> usa el botón <b>💾 Registrar cuadro</b>.</td></tr>')+'</tbody>';
+  if($('#rgAll'))$('#rgAll').checked=sel.length>0&&sel.every(r=>RG_MARK.has(r.id));rgBtnDel();
   // detalle
   const r=RG.find(x=>x.id===RG_VER);
   $('#rgDetCard').classList.toggle('hide',!r);
@@ -1515,6 +1517,15 @@ function rgRender(){
     (res.length?res.map(o=>`<tr class="row${o.de?' de':''}"><td><b>${esc(o.ruta)}</b>${o.de?' <span class="tag de">DOS ESPARTANOS</span>':''}</td><td class="n">${o.dias}</td><td class="n"><b>${fmt(o.persProm,1)}</b></td><td class="n">${o.cli}</td><td class="n">${o.at}</td><td class="n">${o.pen}</td><td class="n">${o.mod}</td><td class="n"><b>${fmt(o.avance,1)}%</b></td><td class="n">${fmt(o.hlP,2)}</td><td class="n hl">${fmt(o.hlE,2)}</td><td class="n">${fmt(o.hlR,2)}</td><td class="n" style="color:#be185d;font-weight:800">${fmt(o.hlPen,2)}</td><td class="n">${o.pers?fmt(o.hlE/o.pers,2):'—'}</td></tr>`).join('')
       :'<tr><td colspan="13" class="mut" style="padding:16px;text-align:center">Sin datos en el periodo.</td></tr>')+'</tbody>';
 }
+$('#rgTbl').onchange=e=>{
+  if(e.target.id==='rgAll'){rgSel().forEach(r=>e.target.checked?RG_MARK.add(r.id):RG_MARK.delete(r.id));rgRender();return}
+  if(e.target.classList.contains('rgChk')){e.target.checked?RG_MARK.add(e.target.value):RG_MARK.delete(e.target.value);rgBtnDel()}};
+function rgBtnDel(){const n=[...RG_MARK].filter(id=>RG.some(r=>r.id===id)).length;$('#rgDelSel').textContent=n?`🗑 Eliminar seleccionados (${n})`:'🗑 Eliminar seleccionados';$('#rgDelSel').style.opacity=n?1:.5}
+$('#rgDelSel').onclick=async()=>{const ids=[...RG_MARK].filter(id=>RG.some(r=>r.id===id));
+  if(!ids.length){toast('Marca primero los registros a eliminar (casilla a la izquierda)');return}
+  if(!confirm(`¿Eliminar ${ids.length} registro(s)? Esta acción no se puede deshacer (salvo que tengas un respaldo).`))return;
+  RG=RG.filter(r=>!ids.includes(r.id));ids.forEach(id=>RG_MARK.delete(id));if(ids.includes(RG_VER))RG_VER=null;
+  await rgGuardar();rgOps();rgRender();toast(`🗑 ${ids.length} registro(s) eliminado(s)`)};
 $('#rgTbl').onclick=async e=>{
   const v=e.target.closest('[data-ver]');if(v){RG_VER=RG_VER===v.dataset.ver?null:v.dataset.ver;rgRender();if(RG_VER)$('#rgDetCard').scrollIntoView({behavior:'smooth'});return}
   const d=e.target.closest('[data-del]');if(d){const r=RG.find(x=>x.id===d.dataset.del);
