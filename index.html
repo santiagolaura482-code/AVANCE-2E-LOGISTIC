@@ -114,6 +114,9 @@ tr.row.de td:first-child{border-left:4px solid #7a1f1f}
 .cbtn{border-color:#be185d;color:#be185d}.cbtn:not([disabled]):hover{background:#be185d!important;color:#fff!important}
 .persIn{width:52px;padding:4px 4px;border:1.5px solid #1f4e79;border-radius:6px;font:800 15px Segoe UI,Arial;text-align:center;color:#1f2a44;background:#f3f7fb}
 .persIn:focus{outline:2px solid #b8860b;background:#fff}
+#rgTbl td,#rgDet td,#rgRes td{font-size:13.5px}
+#rgTbl tr.sel td{background:#fdf6e3}
+#secRG input[type=date]{padding:7px;border:1px solid var(--line);border-radius:8px}
 .mbtn:hover{background:#1f4e79;color:#fff}
 .mapmodal{position:fixed;inset:0;background:rgba(15,20,35,.6);display:flex;align-items:center;justify-content:center;z-index:2000}
 .mapmodal.hide{display:none}
@@ -173,7 +176,7 @@ tr.row.de td:first-child{border-left:4px solid #7a1f1f}
 <body>
 <header>
   <div><h1>🍺 Control de Entregas</h1><div class="sub" id="fname">Hectolitros · Avance de atenciones</div></div>
-  <div class="nav"><button class="on" data-s="HL">Hectolitros</button><button data-s="AV">Avance de atenciones</button></div>
+  <div class="nav"><button class="on" data-s="HL">Hectolitros</button><button data-s="AV">Avance de atenciones</button><button data-s="RG">📒 Registro</button></div>
   <div class="sp"></div>
   <button class="btn btn-l hide" id="bNew">Cargar otro archivo</button>
   <button class="btn btn-p hide" id="bExp">Exportar a Excel</button>
@@ -260,12 +263,31 @@ tr.row.de td:first-child{border-left:4px solid #7a1f1f}
       <select id="aOp"></select>
       <select id="aEs"><option value="">Todos los estados</option></select>
       <button class="btn btn-l" id="mapAll">🗺 Mapa general</button>
+      <button class="btn btn-p" id="rgSave" style="background:#1f4e79" title="Guarda en el módulo Registro todo lo que muestra el cuadro Avance por Ruta">💾 Registrar cuadro</button>
       <button class="btn btn-p" id="pendExp" title="Descarga en Excel los clientes pendientes o con rechazo y sus productos (según los filtros)">⬇ Pendientes / Rechazos</button>
       <span class="mut" id="aCnt"></span>
     </div>
     <div class="card"><h3 id="aTit">Avance</h3><div class="tw"><table id="aTbl"></table></div></div>
     <p class="mut">Clic en una ruta o transporte para ver sus clientes en orden de visita. Horas en hora de Lima.</p>
   </section>
+ </div>
+
+ <div id="secRG" class="hide">
+  <div class="bar" style="margin-top:4px">
+    <label class="mut">Desde <input type="date" id="rgDesde"></label>
+    <label class="mut">Hasta <input type="date" id="rgHasta"></label>
+    <select id="rgOp"><option value="">Todos los registros</option></select>
+    <input id="rgQ" placeholder="Buscar ruta, placa, transporte…">
+    <button class="btn btn-p" id="rgExp">⬇ Exportar a Excel</button>
+    <button class="btn btn-l" id="rgBak" title="Guarda una copia de todos los registros (archivo .json)">⬇ Respaldo</button>
+    <button class="btn btn-l" id="rgImp" title="Recupera registros desde un respaldo .json">⬆ Importar respaldo</button>
+    <input type="file" id="rgFile" accept="application/json,.json,text/plain" class="hide">
+  </div>
+  <div class="kpis" id="rgKpis"></div>
+  <div class="card" style="margin-bottom:16px"><h3>Registros guardados</h3><div class="tw" style="max-height:340px"><table id="rgTbl"></table></div></div>
+  <div class="card hide" id="rgDetCard" style="margin-bottom:16px"><h3 id="rgDetTit">Detalle</h3><div class="tw"><table id="rgDet"></table></div></div>
+  <div class="card"><h3>Resumen por ruta (periodo seleccionado)</h3><div class="tw"><table id="rgRes"></table></div></div>
+  <p class="mut">Los registros se guardan en este navegador. Usa <b>⬇ Respaldo</b> de vez en cuando para no perderlos (por ejemplo, si borras el historial de Chrome o cambias de computadora).</p>
  </div>
 </main>
 
@@ -517,7 +539,7 @@ let SEC='HL';
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
   SEC=b.dataset.s;
-  $('#secHL').classList.toggle('hide',SEC!=='HL');$('#secAV').classList.toggle('hide',SEC!=='AV');
+  $('#secHL').classList.toggle('hide',SEC!=='HL');$('#secAV').classList.toggle('hide',SEC!=='AV');$('#secRG').classList.toggle('hide',SEC!=='RG');if(SEC==='RG'&&window.rgRender)rgRender();
   const hl=SEC==='HL'&&LINES.length;
   $('#bNew').classList.toggle('hide',!hl);$('#bExp').classList.toggle('hide',!hl);
 });
@@ -1411,6 +1433,109 @@ $('#aTbl').addEventListener('change',e=>{
   avRender();
 });
 $('#aTbl').addEventListener('keydown',e=>{if(e.target.classList.contains('persIn')&&e.key==='Enter')e.target.blur()});
+
+// =====================================================================
+//  MÓDULO REGISTRO — guarda el cuadro "Avance por Ruta" y lo consulta después
+// =====================================================================
+let RG=[];                                  // [{id,fecha,corte,guardado,filtro,rows:[...],tot:{...}}]
+const RG_DB='registros';
+(async()=>{const v=await idb.get(RG_DB);if(Array.isArray(v))RG=v;rgOps()})();
+const rgGuardar=()=>idb.set(RG_DB,RG);
+const fmtF=f=>f?f.split('-').reverse().join('/'):'';
+const hoyLima=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Lima'});
+
+$('#rgSave').onclick=async()=>{
+  if(!AV.rows.length){alert('Primero carga o actualiza los datos de avance.');return}
+  const {rows}=avDatos();
+  const g=avAgrupar(rows,'ruta').sort((a,b)=>String(a.lbl).localeCompare(String(b.lbl),'es',{numeric:true}));
+  if(!g.length){alert('El cuadro está vacío con los filtros actuales.');return}
+  const fe=$('#aFe').value,fecha=fe&&fe!=='*'?fe:hoyLima();
+  const filtro=[$('#aOp').value||'Todas las rutas',$('#aCD').value||'BK36 + BK82'].join(' · ')+($('#aEs').value?' · '+estN($('#aEs').value):'')+($('#aq').value?' · "'+$('#aq').value+'"':'');
+  const corte=['BK36','BK82'].map(d=>AV.files[d]?d+' '+AV.files[d].corte:'').filter(Boolean).join(' · ');
+  const filas=g.map(o=>({ruta:o.lbl,cd:o.dcs,transporte:o.toursS,placa:o.placasS,de:o.de,pers:+persDe(o)||0,
+    cli:o.tot,at:o.at,par:o.par,mod:o.mod,cur:o.cur,pen:o.pen,rep:o.rep,avance:+o.avance.toFixed(2),
+    hlP:+o.hlP.toFixed(3),hlE:+o.hlE.toFixed(3),hlR:+o.hlR.toFixed(3),hlPen:+o.hlPen.toFixed(3)}));
+  const reg={id:Date.now().toString(36),fecha,corte,guardado:new Date().toISOString(),filtro,rows:filas,tot:rgTot(filas)};
+  const prev=RG.findIndex(r=>r.fecha===fecha&&r.filtro===filtro);
+  if(prev>=0&&confirm(`Ya hay un registro del ${fmtF(fecha)} (${filtro}) guardado a las ${new Date(RG[prev].guardado).toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})}.\n\nAceptar = reemplazarlo con el cuadro actual\nCancelar = guardar uno nuevo además del anterior`))RG[prev]=reg;
+  else RG.push(reg);
+  RG.sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.guardado.localeCompare(a.guardado));
+  const ok=await rgGuardar();rgOps();
+  toast(ok?`💾 Registrado: ${fmtF(fecha)} · ${filas.length} rutas · ${reg.tot.pers} personas · avance ${fmt(reg.tot.avance,1)}%`:'⚠ No se pudo guardar en este navegador');
+};
+function rgTot(f){const s=k=>f.reduce((a,r)=>a+(+r[k]||0),0);const cli=s('cli'),cerr=s('at')+s('par')+s('mod')+s('rep');
+  return {rutas:f.length,pers:s('pers'),cli,at:s('at'),par:s('par'),mod:s('mod'),cur:s('cur'),pen:s('pen'),avance:cli?cerr/cli*100:0,hlP:s('hlP'),hlE:s('hlE'),hlR:s('hlR'),hlPen:s('hlPen')}}
+function rgOps(){const v=$('#rgOp').value,ops=[...new Set(RG.map(r=>r.filtro))];
+  $('#rgOp').innerHTML='<option value="">Todos los registros</option>'+ops.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('');
+  if(SEC==='RG')rgRender()}
+function rgSel(){const d=$('#rgDesde').value,h=$('#rgHasta').value,o=$('#rgOp').value;
+  return RG.filter(r=>(!d||r.fecha>=d)&&(!h||r.fecha<=h)&&(!o||r.filtro===o))}
+function rgUnicas(sel){const m=new Map();
+  for(const r of [...sel].sort((a,b)=>b.guardado.localeCompare(a.guardado)))for(const x of r.rows){const k=r.fecha+'|'+x.ruta+'|'+x.transporte;if(!m.has(k))m.set(k,{...x,fecha:r.fecha})}
+  return [...m.values()]}
+let RG_VER=null;
+const RCOL=[['ruta','Ruta'],['transporte','Transporte / Placa'],['pers','Pers.','n'],['cli','Clien.','n'],['at','Atend.','n'],['par','Parc.','n'],['mod','Modul.','n'],['cur','En curso','n'],['pen','Pend.','n'],['avance','Avance','n'],['hlP','HL Prog.','n'],['hlE','HL Entr.','n'],['hlR','HL Rech.','n'],['hlPen','HL Pend.','n']];
+const rcell=(r,k,n)=>{
+  if(k==='ruta')return `<td><b>${esc(r.ruta)}</b><br><span class="mut">${esc(r.cd||'')}</span>${r.de?' <span class="tag de">DOS ESPARTANOS</span>':''}</td>`;
+  if(k==='transporte')return `<td class="u" style="font-size:12px">${esc(r.transporte||'')}<br><span class="mut">${esc(r.placa||'')}</span></td>`;
+  if(k==='avance')return `<td class="n"><b>${fmt(r.avance,1)}%</b><div class="pb" style="width:70px;margin-left:auto"><i style="width:${Math.min(100,r.avance)}%;background:${r.avance>=90?'#1e8e3e':r.avance>=60?'#b8860b':'#ec4899'}"></i></div></td>`;
+  if(k==='hlPen')return `<td class="n" style="color:#be185d;font-weight:800">${fmt(r.hlPen,2)}</td>`;
+  if(k==='hlE')return `<td class="n hl">${fmt(r.hlE,2)}</td>`;
+  if(k==='hlP'||k==='hlR')return `<td class="n">${fmt(r[k],2)}</td>`;
+  if(k==='mod')return `<td class="n" style="${r.mod?'color:#c62828;font-weight:700':''}">${r.mod}</td>`;
+  return `<td class="${n||''}">${esc(r[k]??'')}</td>`};
+function rgRender(){
+  const sel=rgSel(),U=rgUnicas(sel),T=rgTot(U);
+  const dias=new Set(sel.map(r=>r.fecha)).size;
+  $('#rgKpis').innerHTML=`
+    <div class="kpi main"><div class="l">Registros</div><div class="v">${sel.length}</div><div class="s">${dias} día(s)</div></div>
+    <div class="kpi"><div class="l">Personas (suma)</div><div class="v">👥 ${T.pers}</div><div class="s">${dias?fmt(T.pers/dias,1):0} por día</div></div>
+    <div class="kpi"><div class="l">Clientes</div><div class="v">${T.cli.toLocaleString('es-PE')}</div><div class="s">${T.at} atendidos · ${T.pen} pendientes</div></div>
+    <div class="kpi"><div class="l">Avance</div><div class="v">${fmt(T.avance,1)}%</div><div class="s">${T.mod} en modulación</div></div>
+    <div class="kpi"><div class="l">HL entregado</div><div class="v">${fmt(T.hlE,2)}</div><div class="s">de ${fmt(T.hlP,2)} prog. · pend. ${fmt(T.hlPen,2)}</div></div>`;
+  // lista de registros
+  $('#rgTbl').innerHTML='<thead><tr><th>Fecha ruta</th><th>Corte</th><th>Filtro</th><th class="n">Rutas</th><th class="n">Pers.</th><th class="n">Clien.</th><th class="n">Atend.</th><th class="n">Pend.</th><th class="n">Avance</th><th class="n">HL Prog.</th><th class="n">HL Entr.</th><th class="n">HL Pend.</th><th>Registrado</th><th></th></tr></thead><tbody>'+
+    (sel.length?sel.map(r=>`<tr class="${RG_VER===r.id?'sel':''}"><td><b>${fmtF(r.fecha)}</b></td><td class="mut">${esc(r.corte||'')}</td><td>${esc(r.filtro)}</td><td class="n">${r.tot.rutas}</td><td class="n"><b>👥 ${r.tot.pers}</b></td><td class="n">${r.tot.cli}</td><td class="n">${r.tot.at}</td><td class="n">${r.tot.pen}</td><td class="n"><b>${fmt(r.tot.avance,1)}%</b></td><td class="n">${fmt(r.tot.hlP,2)}</td><td class="n hl">${fmt(r.tot.hlE,2)}</td><td class="n" style="color:#be185d;font-weight:800">${fmt(r.tot.hlPen,2)}</td><td class="mut">${new Date(r.guardado).toLocaleString('es-PE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</td>
+      <td style="white-space:nowrap"><button class="mbtn" data-ver="${r.id}">👁 Ver</button> <button class="mbtn cbtn" data-del="${r.id}" title="Eliminar registro">🗑</button></td></tr>`).join('')
+      :'<tr><td colspan="14" class="mut" style="padding:20px;text-align:center">Aún no hay registros. En <b>Avance de atenciones</b> usa el botón <b>💾 Registrar cuadro</b>.</td></tr>')+'</tbody>';
+  // detalle
+  const r=RG.find(x=>x.id===RG_VER);
+  $('#rgDetCard').classList.toggle('hide',!r);
+  if(r){$('#rgDetTit').innerHTML=`Detalle del ${fmtF(r.fecha)} · ${esc(r.filtro)} · corte ${esc(r.corte||'—')}`;
+    const q=norm($('#rgQ').value),fs=r.rows.filter(x=>!q||norm([x.ruta,x.transporte,x.placa,x.cd].join(' ')).includes(q));
+    const t=rgTot(fs);
+    $('#rgDet').innerHTML='<thead><tr>'+RCOL.map(([,h,n])=>`<th class="${n||''}">${h}</th>`).join('')+'</tr></thead><tbody>'+fs.map(x=>`<tr class="row${x.de?' de':''}">`+RCOL.map(([k,,n])=>rcell(x,k,n)).join('')+'</tr>').join('')+
+      '</tbody><tfoot><tr>'+RCOL.map(([k,,n],i)=>i===0?`<td>TOTAL (${fs.length})</td>`:k==='transporte'?'<td></td>':k==='pers'?`<td class="n">👥 ${t.pers}</td>`:rcell(t,k,n)).join('')+'</tr></tfoot>';}
+  // resumen por ruta
+  const q=norm($('#rgQ').value),m=new Map();
+  for(const x of U){if(q&&!norm([x.ruta,x.transporte,x.placa].join(' ')).includes(q))continue;
+    const o=m.get(x.ruta)||{ruta:x.ruta,de:x.de,dias:new Set(),rows:[]};o.dias.add(x.fecha);o.rows.push(x);m.set(x.ruta,o)}
+  const res=[...m.values()].map(o=>{const t=rgTot(o.rows);return {...t,ruta:o.ruta,de:o.de,dias:o.dias.size,persProm:o.dias.size?t.pers/o.dias.size:0}}).sort((a,b)=>String(a.ruta).localeCompare(String(b.ruta),'es',{numeric:true}));
+  $('#rgRes').innerHTML='<thead><tr><th>Ruta</th><th class="n">Días</th><th class="n">Pers. prom.</th><th class="n">Clien.</th><th class="n">Atend.</th><th class="n">Pend.</th><th class="n">Modul.</th><th class="n">Avance</th><th class="n">HL Prog.</th><th class="n">HL Entr.</th><th class="n">HL Rech.</th><th class="n">HL Pend.</th><th class="n">HL / pers.</th></tr></thead><tbody>'+
+    (res.length?res.map(o=>`<tr class="row${o.de?' de':''}"><td><b>${esc(o.ruta)}</b>${o.de?' <span class="tag de">DOS ESPARTANOS</span>':''}</td><td class="n">${o.dias}</td><td class="n"><b>${fmt(o.persProm,1)}</b></td><td class="n">${o.cli}</td><td class="n">${o.at}</td><td class="n">${o.pen}</td><td class="n">${o.mod}</td><td class="n"><b>${fmt(o.avance,1)}%</b></td><td class="n">${fmt(o.hlP,2)}</td><td class="n hl">${fmt(o.hlE,2)}</td><td class="n">${fmt(o.hlR,2)}</td><td class="n" style="color:#be185d;font-weight:800">${fmt(o.hlPen,2)}</td><td class="n">${o.pers?fmt(o.hlE/o.pers,2):'—'}</td></tr>`).join('')
+      :'<tr><td colspan="13" class="mut" style="padding:16px;text-align:center">Sin datos en el periodo.</td></tr>')+'</tbody>';
+}
+$('#rgTbl').onclick=async e=>{
+  const v=e.target.closest('[data-ver]');if(v){RG_VER=RG_VER===v.dataset.ver?null:v.dataset.ver;rgRender();if(RG_VER)$('#rgDetCard').scrollIntoView({behavior:'smooth'});return}
+  const d=e.target.closest('[data-del]');if(d){const r=RG.find(x=>x.id===d.dataset.del);
+    if(r&&confirm(`¿Eliminar el registro del ${fmtF(r.fecha)} (${r.filtro})?`)){RG=RG.filter(x=>x.id!==r.id);if(RG_VER===r.id)RG_VER=null;await rgGuardar();rgOps();rgRender();toast('🗑 Registro eliminado')}}
+};
+['#rgDesde','#rgHasta','#rgOp'].forEach(id=>$(id).onchange=rgRender);$('#rgQ').oninput=rgRender;
+$('#rgExp').onclick=()=>{
+  const sel=rgSel();if(!sel.length){alert('No hay registros en el periodo.');return}
+  const wb=XLSX.utils.book_new(),r2=n=>Math.round(n*100)/100;
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sel.map(r=>({Fecha:fmtF(r.fecha),Corte:r.corte,Filtro:r.filtro,Rutas:r.tot.rutas,Personas:r.tot.pers,Clientes:r.tot.cli,Atendidos:r.tot.at,Parciales:r.tot.par,Modulacion:r.tot.mod,'En curso':r.tot.cur,Pendientes:r.tot.pen,'Avance %':r2(r.tot.avance),'HL Programado':r2(r.tot.hlP),'HL Entregado':r2(r.tot.hlE),'HL Rechazado':r2(r.tot.hlR),'HL Pendiente':r2(r.tot.hlPen),Registrado:new Date(r.guardado).toLocaleString('es-PE')}))),'Registros');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sel.flatMap(r=>r.rows.map(x=>({Fecha:fmtF(r.fecha),Filtro:r.filtro,Ruta:x.ruta,'Dos Espartanos':x.de?'SI':'',CD:x.cd,Transporte:x.transporte,Placa:x.placa,Personas:x.pers,Clientes:x.cli,Atendidos:x.at,Parciales:x.par,Modulacion:x.mod,'En curso':x.cur,Pendientes:x.pen,'Avance %':r2(x.avance),'HL Programado':x.hlP,'HL Entregado':x.hlE,'HL Rechazado':x.hlR,'HL Pendiente':x.hlPen})))),'Detalle por ruta');
+  XLSX.writeFile(wb,`Registro_avance_${($('#rgDesde').value||sel[sel.length-1].fecha)}_a_${($('#rgHasta').value||sel[0].fecha)}.xlsx`);
+};
+$('#rgBak').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({tipo:'control-entregas-registros',version:1,exportado:new Date().toISOString(),registros:RG})],{type:'application/json'}));
+  a.download=`respaldo_registros_${hoyLima()}.json`;document.body.appendChild(a);a.click();a.remove();toast(`⬇ Respaldo con ${RG.length} registros`)};
+$('#rgImp').onclick=()=>$('#rgFile').click();
+$('#rgFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const j=JSON.parse(await f.text());const arr=Array.isArray(j)?j:j.registros;if(!Array.isArray(arr))throw new Error('no es un respaldo de registros');
+    let n=0;for(const r of arr){if(!r||!r.id||!r.rows)continue;const i=RG.findIndex(x=>x.id===r.id);if(i>=0)RG[i]=r;else{RG.push(r);n++}}
+    RG.sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.guardado.localeCompare(a.guardado));await rgGuardar();rgOps();rgRender();toast(`⬆ Respaldo importado: ${n} registros nuevos`)}
+  catch(err){alert('No se pudo importar: '+err.message)}};
 </script>
 </body>
 </html>
