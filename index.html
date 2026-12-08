@@ -230,7 +230,7 @@ body.veedor #drop{pointer-events:none;border-style:solid}
 <body>
 <header>
   <div><h1>🍺 Control de Entregas</h1><div class="sub" id="fname">Hectolitros · Avance de atenciones</div></div>
-  <div class="nav"><button class="on" data-s="HL">Hectolitros</button><button data-s="AV">Avance de atenciones</button><button data-s="RG">📒 Registro</button></div>
+  <div class="nav"><button class="on" data-s="HL">Hectolitros</button><button data-s="AV">Avance de atenciones</button><button data-s="RG">📒 Registro</button><button data-s="CK">✅ Checklist</button></div>
   <div class="sp"></div>
   <span id="cloudBadge" class="cbadge hide"></span>
   <button class="btn btn-p hide" id="instBtn" title="Instalar como app en este dispositivo">📲 Instalar app</button>
@@ -329,6 +329,21 @@ body.veedor #drop{pointer-events:none;border-style:solid}
   </section>
  </div>
 
+ <div id="secCK" class="hide">
+  <div class="bar" style="margin-top:4px">
+    <button class="btn btn-p soloEditor" id="vfBtn" style="background:#1e8e3e">🔄 Actualizar desde VecFleet</button>
+    <label class="mut">Fecha <input type="date" id="ckFecha"></label>
+    <select id="ckOp"><option value="DE">Solo DOS ESPARTANOS</option><option value="">EMPRESA (todas las placas)</option></select>
+    <input id="ckQ" placeholder="Buscar placa, ruta, chofer…">
+    <button class="btn btn-p" id="ckCopy" style="background:#be185d">📋 Copiar pendientes</button>
+    <span class="mut" id="ckInfo"></span>
+  </div>
+  <div class="kpis" id="ckKpis"></div>
+  <div class="card" style="margin-bottom:16px"><h3 id="ckTit">Cumplimiento de checklist</h3><div class="tw"><table id="ckTbl" class="cardify"></table></div></div>
+  <div class="card"><h3>Otras placas con checklist ese día (no programadas en el filtro)</h3><div class="tw"><table id="ckOtras" class="cardify"></table></div></div>
+  <p class="mut">Datos leídos del <b>Histórico de VecFleet</b> (inspección vehicular: Inicio de Ruta y Final de Ruta). Las placas programadas salen del Excel de entregas y de los CSV de BEES de esa fecha. El sistema solo lee VecFleet: no crea ni modifica checklists.</p>
+ </div>
+
  <div id="secRG" class="hide">
   <div class="bar" style="margin-top:4px">
     <label class="mut">Desde <input type="date" id="rgDesde"></label>
@@ -373,6 +388,22 @@ body.veedor #drop{pointer-events:none;border-style:solid}
     <pre id="cloudRules"></pre>
     <button class="btn btn-l" id="cloudRulesCopy">📋 Copiar reglas</button>
   </details>
+</div></div>
+
+<div class="mapmodal hide" id="vfM"><div class="mbox" style="width:min(620px,96vw);height:auto;max-height:92vh;overflow:auto;padding:20px 22px">
+  <div style="display:flex;align-items:center;gap:10px"><b style="font-size:18px">🔄 Actualizar desde VecFleet</b><div style="flex:1"></div><button class="btn btn-l" id="vfClose">✕</button></div>
+  <div id="vfEstado" class="warn" style="margin:12px 0">Esperando datos de VecFleet…</div>
+  <ol style="line-height:1.7;padding-left:20px;margin:6px 0 14px">
+    <li>Se abrió una pestaña con <b>VecFleet</b> (si no se abrió, <a href="#" id="vfReabrir">ábrela aquí</a>). Entra con tu usuario si te lo pide.</li>
+    <li>Si instalaste el <b>script de Tampermonkey v1.2</b>, los datos llegan solos. Si no, en esa pestaña toca el favorito <b>✅ Checklist a Control de Entregas</b>.</li>
+    <li>El sistema solo <b>lee</b> el histórico; no crea ni cambia checklists.</li>
+  </ol>
+  <div style="background:#f3f7fb;border:1px solid var(--line);border-radius:10px;padding:12px 14px">
+    <b>Favorito (una sola vez):</b> arrastra este botón a tu barra de favoritos.
+    <p style="text-align:center;margin:10px 0"><a id="vfBm" class="btn btn-p" style="text-decoration:none;display:inline-block;cursor:grab">✅ Checklist a Control de Entregas</a></p>
+    <p style="text-align:center;margin:8px 0"><button class="btn btn-l" id="vfCopy">📋 Copiar código del favorito</button> <button class="btn btn-l" id="vfUSCopy">📋 Copiar script Tampermonkey v1.2</button></p>
+    <p class="mut" style="margin:4px 0">El script v1.2 sirve para BEES y VecFleet: reemplaza el que ya tienes en Tampermonkey (Ctrl+A, pegar, Ctrl+S).</p>
+  </div>
 </div></div>
 
 <div class="mapmodal hide" id="beesM"><div class="mbox" style="width:min(620px,96vw);height:auto;max-height:92vh;overflow:auto;padding:20px 22px">
@@ -625,7 +656,7 @@ let SEC='HL';
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
   SEC=b.dataset.s;
-  $('#secHL').classList.toggle('hide',SEC!=='HL');$('#secAV').classList.toggle('hide',SEC!=='AV');$('#secRG').classList.toggle('hide',SEC!=='RG');if(SEC==='RG'&&window.rgRender)rgRender();
+  $('#secHL').classList.toggle('hide',SEC!=='HL');$('#secAV').classList.toggle('hide',SEC!=='AV');$('#secRG').classList.toggle('hide',SEC!=='RG');$('#secCK').classList.toggle('hide',SEC!=='CK');if(SEC==='CK'&&window.ckRender)ckRender();if(SEC==='RG'&&window.rgRender)rgRender();
   const hl=SEC==='HL'&&LINES.length;
   $('#bNew').classList.toggle('hide',!hl);$('#bExp').classList.toggle('hide',!hl);
 });
@@ -1428,21 +1459,47 @@ window.__ceAgent={enviar};
 if(conectado())window.opener.postMessage({tipo:'bees-agente-listo'},'*');
 enviar()})()`;
 const BM_HREF='javascript:'+encodeURIComponent(AGENT_CODE);
+const VF_URL='https://ab-inbev-pe.vecfleet.io/formulario';
+const VF_ORIGIN='https://ab-inbev-pe.vecfleet.io';
+// Agente VecFleet: SOLO LEE el histórico de inspecciones (no crea ni cambia nada) y lo envía al sistema
+const VF_AGENT=`(()=>{if(window.__ceVF){window.__ceVF.enviar();return}
+const T=(m,ok)=>{let d=document.getElementById('__cevf');if(!d){d=document.createElement('div');d.id='__cevf';d.style.cssText='position:fixed;z-index:999999;right:14px;bottom:14px;max-width:360px;color:#fff;padding:10px 14px;border-radius:10px;font:bold 13px sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3)';document.body.appendChild(d)}d.style.background=ok===false?'#b71c1c':'#1f2a44';d.textContent=m};
+async function bajar(){const tok=localStorage.getItem('token');if(!tok)throw new Error('Inicia sesión en VecFleet');
+const items=[];for(let page=0;page<6;page++){const u=new URL(location.origin+'/ws/Public/index.php/api/formulario/newGrid');
+[['page',page],['perPage',100],['showInactivos','false'],['idSort','desc']].forEach(([k,v])=>u.searchParams.set(k,v));
+const r=await fetch(u,{headers:{'Authorization-Token':tok},credentials:'include'});if(r.status==401||r.status==403)throw new Error('Tu sesión de VecFleet venció: vuelve a entrar');
+const j=await r.json(),fs=j.formularios||[];
+for(const f of fs){const vals=(f.valores_dinamicos||[]).map(v=>String(v.value??''));const tipo=vals.find(v=>/inicio de ruta|final de ruta|fin de ruta/i.test(v))||'';
+const km=(vals.find(v=>/^\\d{2,7}$/.test(v.trim()))||'');
+items.push({id:f.id,placa:f.entidad||(f.movil&&f.movil.dominio)||'',form:f.tipo_formulario?f.tipo_formulario.nombre:'',tipo,ini:f.fecha_inicio,fin:f.fecha_fin,creado:f.created_at,km,fallas:+f.fallas||0,
+chofer:f.chofer?((f.chofer.nombre||'')+' '+(f.chofer.apellido||'')).trim():'',base:f.base?f.base.descripcion:''})}
+const last=fs[fs.length-1];if(fs.length<100||(last&&new Date(last.created_at)<Date.now()-4*864e5))break}
+return items}
+const conectado=()=>window.opener&&!window.opener.closed;
+async function enviar(){try{T('Control de Entregas: leyendo checklists de VecFleet…');const items=await bajar();
+if(conectado()){window.opener.postMessage({tipo:'vf-data',items},'*');T('🟢 Control de Entregas conectado a VecFleet · '+items.length+' inspecciones leídas · '+new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})+'. Deja esta pestaña abierta.')}
+else T('⚠ Abre VecFleet desde el botón del sistema (Checklist → Actualizar desde VecFleet).',false)}
+catch(err){T('⚠ '+err.message,false);if(conectado())window.opener.postMessage({tipo:'vf-error',msg:err.message},'*')}}
+window.addEventListener('message',e=>{if(e.source===window.opener&&e.data&&e.data.tipo==='pedir-vf')enviar()});
+window.__ceVF={enviar};if(conectado())window.opener.postMessage({tipo:'vf-agente-listo'},'*');enviar()})()`;
+const VF_BM_HREF='javascript:'+encodeURIComponent(VF_AGENT);
 const USERSCRIPT=`// ==UserScript==
-// @name         Control de Entregas - BEES automático
+// @name         Control de Entregas - BEES y VecFleet automático
 // @namespace    control-entregas
-// @version      1.1
+// @version      1.2
 // @description  Envía automáticamente los datos de BK36/BK82 al sistema Control de Entregas cuando BEES se abre desde el sistema.
 // @match        https://deliver-portal.bees-platform.com/*
+// @match        https://ab-inbev-pe.vecfleet.io/*
 // @grant        none
 // @run-at       document-idle
 // ==/UserScript==
 (function(){
   // aviso visible para confirmar que el script está instalado y funcionando
   const aviso=(m,c)=>{const d=document.createElement('div');d.style.cssText='position:fixed;z-index:999999;right:14px;bottom:14px;max-width:360px;color:#fff;padding:10px 14px;border-radius:10px;font:bold 13px sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);background:'+c;d.textContent=m;(document.body||document.documentElement).appendChild(d);setTimeout(()=>d.remove(),8000)};
-  if(!window.opener){aviso('🟡 Script Control de Entregas ACTIVO. Para enviar datos, abre BEES desde el botón 🔄 Actualizar desde BEES del sistema.','#8a6408');return}
-  let n=0;const t=setInterval(()=>{n++;if(localStorage.getItem('authHeader')||n>40){clearInterval(t);
-  ${AGENT_CODE}
+  const vf=/vecfleet\.io$/.test(location.hostname);
+  if(!window.opener){aviso('🟡 Script Control de Entregas ACTIVO. Para enviar datos, abre '+(vf?'VecFleet':'BEES')+' desde el botón del sistema.','#8a6408');return}
+  let n=0;const t=setInterval(()=>{n++;if(localStorage.getItem(vf?'token':'authHeader')||n>40){clearInterval(t);
+  if(vf){ ${VF_AGENT} } else { ${AGENT_CODE} }
   }},1500);})();`;
 
 let beesWin=null,beesListo=false,beesTimer=null,beesUlt=null;
@@ -1723,6 +1780,7 @@ async function _aplicar(est){
     if(csv.length){const files=[];
       for(const k of csv){CLOUD.applied[k]=P[k].ver;if(P[k].ses===CLOUD.ses)continue;const o=await leerParte(k,P[k]);files.push({name:o.name,text:async()=>o.txt})}
       if(files.length){slotHint=null;const ab=new Set(AV.open);await avLeer(files);ab.forEach(k=>AV.open.add(k));if(AV.rows.length)avRender()}}
+    if(P.VF&&P.VF.ver!==CLOUD.applied.VF){CLOUD.applied.VF=P.VF.ver;if(P.VF.ses!==CLOUD.ses){const o=await leerParte('VF',P.VF);VF.items=o.items||[];VF.at=o.at;idb.set('vf',VF);if(window.ckRender)ckRender()}}
     if(est.pers&&est.persSes!==CLOUD.ses){PERS=Object.assign({t:{},r:{}},est.pers);try{localStorage.setItem(PERS_KEY,JSON.stringify(PERS))}catch(e){}if(AV.rows.length)avRender()}
   }finally{CLOUD.applying=false;cloudUI()}
 }
@@ -1734,7 +1792,7 @@ function cloudRegs(q){
   idb.set(RG_DB,RG);rgOps();if(SEC==='RG')rgRender();
 }
 // --- publicar (solo editor) ---
-const puedePub=()=>CLOUD.on&&CLOUD.editor&&!CLOUD.applying&&CLOUD.db;
+const puedePub=window.puedePub=()=>CLOUD.on&&CLOUD.editor&&!CLOUD.applying&&CLOUD.db;
 async function cloudPut(key,obj){
   const data=await gz(JSON.stringify(obj)),n=Math.max(1,Math.ceil(data.length/CH)),ver=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const col=CLOUD.db.collection(COL);
@@ -1822,6 +1880,89 @@ window.addEventListener('popstate',e=>{
   if(st.av&&st.av!==AV.view)document.querySelector(`.avtab[data-v="${st.av}"]`)?.click();
   setTimeout(()=>{NAV.restoring=false},0);
   window.scrollTo({top:0});
+});
+
+// =====================================================================
+//  CHECKLIST (VecFleet): cumplimiento de Inicio y Final de Ruta por placa programada
+// =====================================================================
+var VF={items:[],at:0};
+(async()=>{const v=await idb.get('vf');if(v&&Array.isArray(v.items)&&!VF.items.length){VF=v;ckRender()}})();
+const normPl=p=>String(p||'').toUpperCase().replace(/\s+/g,'');
+const fechaLima=d=>d.toLocaleDateString('en-CA',{timeZone:'America/Lima'});
+const utc=t=>t?new Date(String(t).replace(' ','T')+(/[zZ]|[+-]\d\d:?\d\d$/.test(t)?'':'Z')):null;
+const horaL=d=>d?d.toLocaleTimeString('es-PE',{timeZone:'America/Lima',hour:'2-digit',minute:'2-digit',hour12:false}):'';
+$('#ckFecha').value=hoyLima();
+function ckProgramadas(fecha,soloDE){
+  const m=new Map(),{tr}=excelMaps();
+  const add=(pl,ruta,tour,fuente)=>{pl=normPl(pl);if(!pl)return;const op=ruta?opDe(ruta):CFG.otro;if(soloDE&&!esDE(op))return;
+    const o=m.get(pl)||{placa:pl,rutas:new Set(),tours:new Set(),fuentes:new Set(),de:false};if(ruta)o.rutas.add(ruta);if(tour)o.tours.add(tour);o.fuentes.add(fuente);o.de=o.de||esDE(op);m.set(pl,o)};
+  for(const r of AV.rows){if(r.tour_date!==fecha)continue;const tn=tourNum(r.tour_display_id);add(r.truck_license_plate,tr[tn]||'',tn,'BEES')}
+  for(const l of LINES){const f=l.fecha instanceof Date?l.fecha.toLocaleDateString('en-CA'):String(l.fecha||'').slice(0,10);if(f!==fecha)continue;add(l.placa,l.ruta,l.trans,'Excel')}
+  return [...m.values()];
+}
+function ckDia(fecha){const by=new Map();
+  for(const it of VF.items){if(it.form&&!/INSPECCI/i.test(it.form))continue;const d=utc(it.ini||it.creado);if(!d||fechaLima(d)!==fecha)continue;
+    const pl=normPl(it.placa),o=by.get(pl)||{ini:[],fin:[]};(/inicio/i.test(it.tipo)?o.ini:o.fin).push({...it,d});by.set(pl,o)}
+  by.forEach(o=>{o.ini.sort((a,b)=>b.d-a.d);o.fin.sort((a,b)=>b.d-a.d)});return by}
+const ckCelda=x=>x?`<span class="chip" style="background:#1e8e3e">✔ ${horaL(x.d)}</span><br><span class="mut">${esc(x.chofer||'')}${x.km?' · '+esc(x.km)+' km':''}${x.fallas?` · <b style="color:#c62828">${x.fallas} falla(s)</b>`:''}</span>`:'<span class="chip" style="background:#ec4899">✗ Pendiente</span>';
+let CK_LAST=[];
+function ckRender(){
+  const fecha=$('#ckFecha').value||hoyLima(),soloDE=$('#ckOp').value==='DE',q=norm($('#ckQ').value);
+  const prog=ckProgramadas(fecha,soloDE),dia=ckDia(fecha);
+  let rows=prog.map(p=>{const c=dia.get(p.placa)||{ini:[],fin:[]};const ini=c.ini[0],fin=c.fin[0];
+    return {...p,rutasS:[...p.rutas].sort().join(', ')||'—',toursS:[...p.tours].join(', '),ini,fin,est:ini&&fin?'Completo':ini?'Falta FINAL':fin?'Falta INICIO':'Sin checklist',orden:ini&&fin?3:ini?1:fin?2:0}});
+  if(q)rows=rows.filter(r=>norm([r.placa,r.rutasS,r.toursS,r.ini&&r.ini.chofer,r.fin&&r.fin.chofer].join(' ')).includes(q));
+  rows.sort((a,b)=>a.orden-b.orden||a.rutasS.localeCompare(b.rutasS,'es',{numeric:true}));
+  CK_LAST=rows;
+  const n=rows.length,ci=rows.filter(r=>r.ini).length,cf=rows.filter(r=>r.fin).length,cc=rows.filter(r=>r.ini&&r.fin).length,fall=rows.reduce((s,r)=>s+((r.ini&&r.ini.fallas)||0)+((r.fin&&r.fin.fallas)||0),0);
+  const pc=(a,b)=>b?fmt(a/b*100,0)+'%':'—';
+  $('#ckKpis').innerHTML=`<div class="kpi main"><div class="l">Cumplimiento completo</div><div class="v">${pc(cc,n)}</div><div class="s">${cc} de ${n} placas con inicio y final</div></div>
+    <div class="kpi"><div class="l">Placas programadas</div><div class="v">${n}</div><div class="s">${soloDE?'Dos Espartanos':'Empresa'} · ${fmtF(fecha)}</div></div>
+    <div class="kpi"><div class="l">Inicio de ruta</div><div class="v" style="color:#1e8e3e">${ci}</div><div class="s">${n-ci} pendientes</div></div>
+    <div class="kpi"><div class="l">Final de ruta</div><div class="v" style="color:#1e8e3e">${cf}</div><div class="s">${n-cf} pendientes</div></div>
+    <div class="kpi"><div class="l">Fallas reportadas</div><div class="v" style="color:${fall?'#c62828':'inherit'}">${fall}</div><div class="s">en los checklists del día</div></div>`;
+  const estC={Completo:'#1e8e3e','Falta FINAL':'#b8860b','Falta INICIO':'#e65100','Sin checklist':'#c62828'};
+  $('#ckTit').textContent=`Cumplimiento de checklist · ${fmtF(fecha)} · ${soloDE?'DOS ESPARTANOS':'EMPRESA'}`;
+  $('#ckTbl').innerHTML='<thead><tr><th>Placa</th><th>Ruta / Transporte</th><th>Inicio de Ruta</th><th>Final de Ruta</th><th>Estado</th></tr></thead><tbody>'+
+    (n?rows.map(r=>`<tr class="row${r.de?' de':''}"><td><b style="font-size:16px">${esc(r.placa)}</b>${r.de?' <span class="tag de">DOS ESPARTANOS</span>':''}</td><td>${esc(r.rutasS)}<br><span class="mut">${esc(r.toursS)}</span></td><td>${ckCelda(r.ini)}</td><td>${ckCelda(r.fin)}</td><td><span class="chip" style="background:${estC[r.est]}">${r.est}</span></td></tr>`).join('')
+      :`<tr><td colspan="5" class="mut" style="padding:18px;text-align:center">No hay placas programadas para ${fmtF(fecha)}${soloDE?' en Dos Espartanos':''}. Carga el Excel de entregas o actualiza BEES de esa fecha.</td></tr>`)+'</tbody>';
+  // otras placas con checklist
+  const progSet=new Set(prog.map(p=>p.placa)),otras=[...dia.entries()].filter(([pl])=>!progSet.has(pl)&&(!q||norm(pl).includes(q)));
+  $('#ckOtras').innerHTML='<thead><tr><th>Placa</th><th>Inicio de Ruta</th><th>Final de Ruta</th></tr></thead><tbody>'+
+    (otras.length?otras.map(([pl,c])=>`<tr class="row"><td><b>${esc(pl)}</b></td><td>${ckCelda(c.ini[0])}</td><td>${ckCelda(c.fin[0])}</td></tr>`).join(''):'<tr><td colspan="3" class="mut" style="padding:12px;text-align:center">Ninguna.</td></tr>')+'</tbody>';
+  $('#ckInfo').textContent=VF.at?`VecFleet leído ${new Date(VF.at).toLocaleString('es-PE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${VF.items.length} inspecciones`:'Aún no se leyó VecFleet';
+}
+['#ckFecha','#ckOp'].forEach(id=>$(id).onchange=ckRender);$('#ckQ').oninput=ckRender;
+$('#ckCopy').onclick=()=>{const fecha=$('#ckFecha').value,pend=CK_LAST.filter(r=>!(r.ini&&r.fin));
+  if(!CK_LAST.length){toast('No hay placas programadas');return}
+  const txt=`*Checklist pendientes ${fmtF(fecha)}* (${$('#ckOp').value==='DE'?'Dos Espartanos':'Empresa'})\n`+(pend.length?pend.map(r=>`• ${r.placa} (${r.rutasS}): falta ${!r.ini&&!r.fin?'INICIO y FINAL':!r.ini?'INICIO':'FINAL'}`).join('\n'):'✅ Todas las placas tienen inicio y final de ruta.')+`\nCompletos: ${CK_LAST.length-pend.length} de ${CK_LAST.length}`;
+  copiar(txt,`📋 Copiados ${pend.length} pendientes (para WhatsApp)`)};
+// ---- conexión con VecFleet (misma lógica que BEES) ----
+let vfWin=null,vfListo=false;
+const vfVivo=()=>vfWin&&!vfWin.closed;
+function vfEstado(h,tipo){const el=$('#vfEstado');el.innerHTML=h;el.style.cssText='margin:12px 0;'+(tipo==='ok'?'background:#f3fbf5;border-color:#1e8e3e;color:#1e6b34':tipo==='err'?'background:#fdecea;border-color:#e57373;color:#8e1c1c':'')}
+function abrirVF(){vfListo=false;vfWin=window.open(VF_URL,'vecfleet_portal');vfEstado('⏳ Esperando a VecFleet… (con el script v1.2 es automático; si no, toca el favorito ✅ en esa pestaña)')}
+function pedirVF(){if(vfVivo()&&vfListo){try{vfWin.postMessage({tipo:'pedir-vf'},VF_ORIGIN);return true}catch(e){}}return false}
+$('#vfBm').href=VF_BM_HREF;$('#vfBm').onclick=e=>{e.preventDefault();toast('Arrastra este botón a tu barra de favoritos')};
+$('#vfBtn').onclick=()=>{if(!pedirVF()){$('#vfM').classList.remove('hide');abrirVF()}else toast('⏳ Pidiendo checklists a VecFleet…')};
+$('#vfReabrir').onclick=e=>{e.preventDefault();abrirVF()};
+$('#vfClose').onclick=()=>$('#vfM').classList.add('hide');
+$('#vfCopy').onclick=()=>copiar(VF_BM_HREF,'📋 Código del favorito copiado');
+$('#vfUSCopy').onclick=()=>copiar(USERSCRIPT,'📋 Script v1.2 copiado: pégalo en Tampermonkey');
+setInterval(()=>{const m=+$('#beesAuto').value;if(!m)return;window.__vfT=(window.__vfT||0)+1;if(window.__vfT>=m)window.__vfT=0,pedirVF()},60000);
+window.addEventListener('message',e=>{
+  if(e.origin!==VF_ORIGIN||!e.data)return;
+  if(e.data.tipo==='vf-agente-listo'){vfListo=true;if(!vfVivo())vfWin=e.source;return}
+  if(e.data.tipo==='vf-error'){vfEstado('⚠ VecFleet: '+esc(e.data.msg),'err');toast('⚠ VecFleet: '+e.data.msg);return}
+  if(e.data.tipo!=='vf-data'||!Array.isArray(e.data.items))return;
+  vfListo=true;if(!vfVivo())vfWin=e.source;
+  VF={items:e.data.items.slice(0,1500).map(x=>({id:String(x.id),placa:String(x.placa||''),form:String(x.form||''),tipo:String(x.tipo||''),ini:x.ini,fin:x.fin,creado:x.creado,km:String(x.km||''),fallas:+x.fallas||0,chofer:String(x.chofer||''),base:String(x.base||'')})),at:Date.now()};
+  idb.set('vf',VF);
+  if(SEC!=='CK')document.querySelector('.nav button[data-s=CK]').click();
+  ckRender();
+  vfEstado(`✔ Checklists actualizados ${new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})} · ${VF.items.length} inspecciones leídas`,'ok');
+  toast('✔ Checklists de VecFleet actualizados');setTimeout(()=>$('#vfM').classList.add('hide'),1500);
+  if(window.puedePub&&puedePub())cloudPut('VF',{items:VF.items,at:VF.at}).then(()=>toast('☁ Checklist publicado para los veedores')).catch(err=>toast('⚠ No se pudo publicar: '+err.message));
 });
 </script>
 </body>
