@@ -1793,6 +1793,36 @@ const etiquetar=()=>{for(const t of document.querySelectorAll('table.cardify')){
   for(const sec of [...t.tBodies,t.tFoot].filter(Boolean))for(const r of sec.rows){if(r.classList.contains('det'))continue;let i=0;
     for(const c of r.cells){if(c.dataset.l===undefined)c.dataset.l=names[i]||'';i+=c.colSpan||1}}}};
 new MutationObserver(()=>{clearTimeout(window.__et);window.__et=setTimeout(etiquetar,0)}).observe(document.body,{childList:true,subtree:true});
+
+// =====================================================================
+//  BOTÓN "ATRÁS" (celular y navegador): retrocede un solo paso dentro del sistema
+//  1) si hay un cuadro/mapa abierto, lo cierra   2) si no, vuelve a la pestaña anterior
+// =====================================================================
+const NAV={restoring:false,skipPop:0};
+const navState=()=>({ce:1,sec:SEC,hl:VIEW,av:AV.view});
+try{history.replaceState(navState(),'')}catch(e){}
+function pushNav(){if(NAV.restoring)return;const st=history.state||{},n=navState();
+  if(st.ce&&!st.modal&&st.sec===n.sec&&st.hl===n.hl&&st.av===n.av)return;
+  try{history.pushState(n,'')}catch(e){}}
+document.querySelectorAll('.nav button,.tab,.avtab').forEach(b=>b.addEventListener('click',()=>setTimeout(pushNav,0)));
+const MODALES=[...document.querySelectorAll('.mapmodal')];
+const moModal=new MutationObserver(ms=>{for(const m of ms){const el=m.target,abierto=!el.classList.contains('hide');
+  if(abierto===!!el.__open)continue;el.__open=abierto;
+  if(abierto){try{history.pushState({...navState(),modal:el.id},'')}catch(e){}}
+  else if(history.state&&history.state.modal===el.id){NAV.skipPop++;history.back()}}});
+MODALES.forEach(el=>{el.__open=!el.classList.contains('hide');moModal.observe(el,{attributes:true,attributeFilter:['class']})});
+window.addEventListener('popstate',e=>{
+  if(NAV.skipPop){NAV.skipPop--;return}
+  const abiertos=MODALES.filter(m=>!m.classList.contains('hide'));
+  if(abiertos.length){abiertos.forEach(m=>{m.__open=false;m.classList.add('hide')});return}
+  const st=e.state;if(!st||!st.ce)return;
+  NAV.restoring=true;
+  if(st.sec&&st.sec!==SEC)document.querySelector(`.nav button[data-s="${st.sec}"]`)?.click();
+  if(st.hl&&st.hl!==VIEW)document.querySelector(`.tab[data-v="${st.hl}"]`)?.click();
+  if(st.av&&st.av!==AV.view)document.querySelector(`.avtab[data-v="${st.av}"]`)?.click();
+  setTimeout(()=>{NAV.restoring=false},0);
+  window.scrollTo({top:0});
+});
 </script>
 </body>
 </html>
