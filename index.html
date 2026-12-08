@@ -117,6 +117,14 @@ tr.row.de td:first-child{border-left:4px solid #7a1f1f}
 #rgTbl td,#rgDet td,#rgRes td{font-size:13.5px}
 #rgTbl tr.sel td{background:#fdf6e3}
 #secRG input[type=date]{padding:7px;border:1px solid var(--line);border-radius:8px}
+.cbadge{font-size:12px;font-weight:700;padding:6px 10px;border-radius:20px;background:rgba(255,255,255,.15);color:#fff;white-space:nowrap}
+.cbadge.ed{background:#1e8e3e}.cbadge.ve{background:#b8860b}.cbadge.off{background:#b71c1c}
+body.veedor .soloEditor,body.veedor [data-del],body.veedor .rgChk,body.veedor #rgAll{display:none!important}
+body.veedor .slot{pointer-events:none}
+body.veedor #drop{pointer-events:none;border-style:solid}
+#cloudM textarea{width:100%;min-height:120px;font:12px Consolas,monospace;padding:8px;border:1px solid var(--line);border-radius:8px}
+#cloudM input{padding:9px;border:1px solid var(--line);border-radius:8px;font-size:15px;width:100%}
+#cloudM pre{background:#1f2a44;color:#e8eef7;padding:10px;border-radius:8px;font-size:12px;overflow:auto;white-space:pre}
 .mbtn:hover{background:#1f4e79;color:#fff}
 .mapmodal{position:fixed;inset:0;background:rgba(15,20,35,.6);display:flex;align-items:center;justify-content:center;z-index:2000}
 .mapmodal.hide{display:none}
@@ -178,6 +186,8 @@ tr.row.de td:first-child{border-left:4px solid #7a1f1f}
   <div><h1>🍺 Control de Entregas</h1><div class="sub" id="fname">Hectolitros · Avance de atenciones</div></div>
   <div class="nav"><button class="on" data-s="HL">Hectolitros</button><button data-s="AV">Avance de atenciones</button><button data-s="RG">📒 Registro</button></div>
   <div class="sp"></div>
+  <span id="cloudBadge" class="cbadge hide"></span>
+  <button class="btn btn-l" id="cloudBtn" title="Compartir en vivo con otras computadoras">☁ Nube</button>
   <button class="btn btn-l hide" id="bNew">Cargar otro archivo</button>
   <button class="btn btn-p hide" id="bExp">Exportar a Excel</button>
 </header>
@@ -292,6 +302,32 @@ tr.row.de td:first-child{border-left:4px solid #7a1f1f}
  </div>
 </main>
 
+<div class="mapmodal hide" id="cloudM"><div class="mbox" style="width:min(680px,96vw);height:auto;max-height:94vh;overflow:auto;padding:20px 22px">
+  <div style="display:flex;align-items:center;gap:10px"><b style="font-size:18px">☁ Compartir en vivo (Firebase)</b><div style="flex:1"></div><button class="btn btn-l" id="cloudClose">✕</button></div>
+  <div id="cloudEstado" class="warn" style="margin:12px 0"></div>
+  <div id="cloudLogin">
+    <b>Entrar como editor</b> <span class="mut">(solo el dueño puede cargar y cambiar datos; los demás ven en vivo sin entrar)</span>
+    <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin:8px 0">
+      <input id="cloudMail" type="email" placeholder="tu correo" autocomplete="username">
+      <input id="cloudPass" type="password" placeholder="tu clave" autocomplete="current-password">
+      <button class="btn btn-p" id="cloudIn">Entrar</button>
+    </div>
+  </div>
+  <div id="cloudOutBox" class="hide" style="margin:8px 0"><button class="btn btn-l" id="cloudOut">Salir (volver a modo veedor)</button></div>
+  <details style="margin-top:12px" id="cloudCfgBox"><summary style="cursor:pointer;font-weight:700">Configuración de Firebase (solo la primera vez)</summary>
+    <p class="mut" style="margin:8px 0">Pega aquí el bloque <b>firebaseConfig</b> de tu proyecto y el correo del dueño (editor). Se guarda en este navegador. Para no pedírselo a cada veedor, mándame la configuración y te devuelvo el archivo con todo incluido.</p>
+    <textarea id="cloudCfg" placeholder='const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "...", storageBucket: "...", messagingSenderId: "...", appId: "..." };'></textarea>
+    <div style="display:grid;grid-template-columns:1fr auto auto;gap:8px;margin-top:8px">
+      <input id="cloudOwner" type="email" placeholder="correo del dueño / editor">
+      <button class="btn btn-p" id="cloudSaveCfg">Guardar y conectar</button>
+      <button class="btn btn-l" id="cloudOff" title="Desconectar este navegador de la nube">Desconectar</button>
+    </div>
+    <p style="margin:12px 0 4px"><b>Reglas de seguridad</b> (pegar en Firestore → Reglas): solo el dueño escribe, todos leen.</p>
+    <pre id="cloudRules"></pre>
+    <button class="btn btn-l" id="cloudRulesCopy">📋 Copiar reglas</button>
+  </details>
+</div></div>
+
 <div class="mapmodal hide" id="beesM"><div class="mbox" style="width:min(620px,96vw);height:auto;max-height:92vh;overflow:auto;padding:20px 22px">
   <div style="display:flex;align-items:center;gap:10px"><b style="font-size:18px">🔄 Actualizar desde BEES</b><div style="flex:1"></div><button class="btn btn-l" id="beesClose">✕</button></div>
   <div id="beesEstado" class="warn" style="margin:12px 0">Esperando datos de BEES…</div>
@@ -375,6 +411,7 @@ function leer(f){
 function norm(s){return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'')}
 
 function procesar(rows){
+  window.__lastRows=rows;
   // ubicar fila de encabezados
   let hi=rows.findIndex(r=>r.some(c=>norm(c)==='contador')&&r.some(c=>norm(c)==='volumen'));
   if(hi<0){alert('No encontré las columnas "Contador" y "Volumen" en el archivo.');return}
@@ -412,6 +449,7 @@ function procesar(rows){
   if(typeof SEC==='undefined'||SEC==='HL'){$('#bNew').classList.remove('hide');$('#bExp').classList.remove('hide')}
   asignarOps();OPEN.clear();render();
   if(AV.rows.length)avRender();
+  if(window.cloudPubExcel)cloudPubExcel(rows);
 }
 
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
@@ -603,10 +641,11 @@ async function avLeer(files){
     if(dc!=='BK36'&&dc!=='BK82')dc=slotHint||dc;
     const m=f.name.match(/(\d{4})-(\d\d)-(\d\d)_(\d+)h(\d+)m/);
     const corte=m?`${m[3]}/${m[2]} ${m[4].padStart(2,'0')}:${m[5].padStart(2,'0')}`:new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'});
-    AV.files[dc]={name:f.name,corte,rows:rows.map(r=>({...r,_dc:dc}))};
+    AV.files[dc]={name:f.name,corte,txt,rows:rows.map(r=>({...r,_dc:dc}))};
   }
   if(msgs.length)alert(msgs.join('\n'));
   avConstruir();
+  if(window.cloudPubCSV)cloudPubCSV();
 }
 
 function avConstruir(){
@@ -734,7 +773,7 @@ function tdM(o,k,n){
   if(k==='map'){const nc=o.items.filter(r=>COPY_ST.includes(r.st)).length;
     return `<td style="text-align:center;white-space:nowrap"><div style="display:flex;gap:4px;justify-content:center"><button class="mbtn" data-map="${esc(o.key)}">🗺 Ver</button><button class="mbtn cbtn" style="${nc?'':'opacity:.35'}" data-copy="${esc(o.key)}" title="Copiar códigos de clientes en modulación y pendientes"${nc?'':' disabled'}>📋 ${nc}</button></div></td>`}
   if(k==='avance')return `<td class="n" style="min-width:70px"><b>${fmt(o.avance,1)}%</b>${stack(o)}</td>`;
-  if(k==='pers'){const v=persDe(o);return `<td class="n"><input type="number" min="0" max="20" class="persIn" data-t="${esc(o.toursS)}" data-r="${esc(o.rutasS!=='—'?o.rutasS:'')}" value="${v}" placeholder="–" title="Personas en la unidad (conductor + ayudantes)"></td>`}
+  if(k==='pers'){const v=persDe(o);return `<td class="n"><input type="number" min="0" max="20" class="persIn" data-t="${esc(o.toursS)}" data-r="${esc(o.rutasS!=='—'?o.rutasS:'')}" value="${v}" placeholder="–" title="Personas en la unidad (conductor + ayudantes)"${window.CLOUD&&CLOUD.veedor?' disabled':''}></td>`}
   if(k==='unid'){const a=AV.view==='tour'?o.rutasS:o.toursS;return `<td class="u">${esc(a)}<br><span>${esc(o.placasS)}</span>${AV.view==='tour'&&o.tstS?'<br><span>'+esc(o.tstS)+'</span>':''}</td>`}
   if(k==='efec')return `<td class="n">${o.cerr?fmt(o.efec,1)+'%':'—'}</td>`;
   if(k==='hlPen')return `<td class="n" style="color:#be185d;font-weight:800">${fmt(o.hlPen,2)}</td>`;
@@ -1431,6 +1470,7 @@ $('#aTbl').addEventListener('change',e=>{
   ts.forEach((t,ix)=>{if(v==null)delete PERS.t[t];else PERS.t[t]=ix?0:v});
   i.dataset.r.split(', ').filter(Boolean).forEach(r=>{if(v!=null&&ts.length===1)PERS.r[r]=v});
   try{localStorage.setItem(PERS_KEY,JSON.stringify(PERS))}catch(err){}
+  if(window.cloudPubPers)cloudPubPers();
   avRender();
 });
 $('#aTbl').addEventListener('keydown',e=>{if(e.target.classList.contains('persIn')&&e.key==='Enter')e.target.blur()});
@@ -1441,7 +1481,7 @@ $('#aTbl').addEventListener('keydown',e=>{if(e.target.classList.contains('persIn
 let RG=[];                                  // [{id,fecha,corte,guardado,filtro,rows:[...],tot:{...}}]
 const RG_DB='registros';
 (async()=>{const v=await idb.get(RG_DB);if(Array.isArray(v))RG=v;rgOps()})();
-const rgGuardar=()=>idb.set(RG_DB,RG);
+const rgGuardar=()=>{if(window.cloudRegsSync)cloudRegsSync();return idb.set(RG_DB,RG)};
 const fmtF=f=>f?f.split('-').reverse().join('/'):'';
 const hoyLima=()=>new Date().toLocaleDateString('en-CA',{timeZone:'America/Lima'});
 
@@ -1547,6 +1587,151 @@ $('#rgFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
     let n=0;for(const r of arr){if(!r||!r.id||!r.rows)continue;const i=RG.findIndex(x=>x.id===r.id);if(i>=0)RG[i]=r;else{RG.push(r);n++}}
     RG.sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.guardado.localeCompare(a.guardado));await rgGuardar();rgOps();rgRender();toast(`⬆ Respaldo importado: ${n} registros nuevos`)}
   catch(err){alert('No se pudo importar: '+err.message)}};
+
+// =====================================================================
+//  NUBE (Firebase): el dueño edita, los demás ven en vivo
+//  - Firestore colección "controlEntregas": doc "estado" + trozos comprimidos de cada archivo
+//  - colección "registros": un doc por registro del módulo Registro
+// =====================================================================
+const CLOUD_EMB={owner:null,config:{
+  apiKey:"AIzaSyCLwhSRpT-sEkQHZ8_s7sbHpj0ZwyUiPVA",
+  authDomain:"seguimiento-de-rutas-cec2c.firebaseapp.com",
+  projectId:"seguimiento-de-rutas-cec2c",
+  storageBucket:"seguimiento-de-rutas-cec2c.firebasestorage.app",
+  messagingSenderId:"6662888919",
+  appId:"1:6662888919:web:b468fcbe55ec5c97a03f92"}};   // {config:{...firebaseConfig}, owner:'correo@dominio'}  ← se incluye aquí para entregar el archivo listo
+const CLOUD={on:false,editor:false,veedor:false,db:null,auth:null,user:null,applying:false,applied:{},estado:null,ses:Math.random().toString(36).slice(2),regHash:{},unsub:[]};
+const FB_V='10.12.2',CH=700000,COL='controlEntregas';
+function cloudCfg(){if(CLOUD_EMB&&CLOUD_EMB.config)return CLOUD_EMB;try{return JSON.parse(localStorage.getItem('ce_cloud_cfg')||'null')}catch(e){return null}}
+function parseFbCfg(t){const o={};for(const k of ['apiKey','authDomain','projectId','storageBucket','messagingSenderId','appId','measurementId']){const m=String(t).match(new RegExp(k+'["\']?\\s*:\\s*["\']([^"\']+)["\']'));if(m)o[k]=m[1]}return o.apiKey&&o.projectId?o:null}
+const reglas=owner=>`rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read: if true;
+      allow write: if request.auth != null
+                   && request.auth.token.email == '${owner||'TU_CORREO@gmail.com'}';
+    }
+  }
+}`;
+function loadScript(src){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('No se pudo cargar '+src));document.head.appendChild(s)})}
+// --- compresión ---
+function b64(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
+async function gz(str){const st=new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'));return b64(await new Response(st).arrayBuffer())}
+async function gunz(b){const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
+// --- estado visual ---
+function cloudUI(){
+  const b=$('#cloudBadge'),c=cloudCfg();
+  document.body.classList.toggle('veedor',CLOUD.veedor);
+  if(!CLOUD.on){b.classList.add('hide')}
+  else{b.classList.remove('hide');b.className='cbadge '+(CLOUD.editor?'ed':CLOUD.veedor?'ve':'off');
+    const t=CLOUD.estado&&CLOUD.estado.at?new Date(CLOUD.estado.at).toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}):'—';
+    b.textContent=CLOUD.editor?`✏ Editor · en vivo · ${t}`:`👁 Veedor · en vivo · ${t}`}
+  $('#cloudLogin').classList.toggle('hide',!CLOUD.on||CLOUD.editor);
+  $('#cloudOutBox').classList.toggle('hide',!CLOUD.editor);
+  $('#cloudRules').textContent=reglas((c&&c.owner)||$('#cloudOwner').value.trim());
+  const e=$('#cloudEstado');
+  e.innerHTML=!c?'Este navegador no está conectado a la nube: el sistema funciona solo aquí. Abre <b>Configuración de Firebase</b> para conectarlo.'
+    :!CLOUD.on?'⏳ Conectando a la nube…'
+    :CLOUD.editor?`✏ Eres el <b>editor</b> (${esc(CLOUD.user.email)}). Todo lo que cargues o actualices desde BEES se publica al instante para los veedores.`
+    :`👁 <b>Modo veedor</b>: ves en vivo lo que publica el editor (${esc(c.owner||'')}). Para editar, entra con el correo del dueño.`;
+  // veedor: aviso en la zona de carga
+  const d=$('#drop b');if(d)d.textContent=CLOUD.veedor?'Esperando que el editor publique el archivo de entregas…':'Arrastra aquí el archivo de entregas (.xlsx)';
+  // controles solo-editor
+  ['#drop .formula','#bNew','#beesBtn','#beesAuto','#beesMini','#avLoad','#rgSave','#rgDelSel','#rgImp','#zBtn','#slotMae'].forEach(sel=>{const el=$(sel);if(el)el.classList.add('soloEditor')});
+  if(AV.rows.length)avRender();if(typeof rgRender==='function'&&SEC==='RG')rgRender();
+}
+// --- conexión ---
+async function cloudInit(){
+  const c=cloudCfg();cloudUI();if(!c)return;
+  try{
+    await loadScript(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-app-compat.js`);
+    await loadScript(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-auth-compat.js`);
+    await loadScript(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-firestore-compat.js`);
+    const app=firebase.apps.length?firebase.app():firebase.initializeApp(c.config);
+    CLOUD.db=firebase.firestore();CLOUD.auth=firebase.auth();
+    CLOUD.auth.onAuthStateChanged(u=>{CLOUD.user=u;CLOUD.editor=!!u&&(!c.owner||u.email.toLowerCase()===c.owner.toLowerCase());CLOUD.veedor=!CLOUD.editor;CLOUD.on=true;cloudUI()});
+    CLOUD.unsub.push(CLOUD.db.collection(COL).doc('estado').onSnapshot(s=>cloudAplicar(s.data()),err=>cloudErr(err)));
+    CLOUD.unsub.push(CLOUD.db.collection('registros').onSnapshot(q=>cloudRegs(q),err=>cloudErr(err)));
+  }catch(err){cloudErr(err)}
+}
+function cloudErr(err){console.error(err);CLOUD.on=true;const b=$('#cloudBadge');b.classList.remove('hide');b.className='cbadge off';b.textContent='⚠ Nube sin conexión';
+  $('#cloudEstado').innerHTML='⚠ No se pudo conectar a la nube: '+esc(err.message||err)+'<br>Revisa la configuración, las reglas de Firestore y tu internet.'}
+// --- recibir (veedores y otras computadoras del editor) ---
+async function leerParte(key,p){
+  const docs=await Promise.all([...Array(p.n).keys()].map(i=>CLOUD.db.collection(COL).doc(`p_${key}_${p.ver}_${i}`).get()));
+  return JSON.parse(await gunz(docs.map(d=>(d.data()||{}).d||'').join('')));
+}
+let aplicando=Promise.resolve();
+function cloudAplicar(est){aplicando=aplicando.then(()=>_aplicar(est)).catch(e=>console.error(e))}
+async function _aplicar(est){
+  if(!est)return;CLOUD.estado=est;const P=est.parts||{};
+  CLOUD.applying=true;
+  try{
+    if(P.excel&&P.excel.ver!==CLOUD.applied.excel){
+      CLOUD.applied.excel=P.excel.ver;
+      if(P.excel.ses!==CLOUD.ses){const o=await leerParte('excel',P.excel);FILE=o.file||'';
+        const rows=o.rows.map(r=>r.map(v=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/.test(v)?new Date(v):v));procesar(rows)}}
+    const csv=['BK36','BK82'].filter(k=>P[k]&&P[k].ver!==CLOUD.applied[k]);
+    if(csv.length){const files=[];
+      for(const k of csv){CLOUD.applied[k]=P[k].ver;if(P[k].ses===CLOUD.ses)continue;const o=await leerParte(k,P[k]);files.push({name:o.name,text:async()=>o.txt})}
+      if(files.length){slotHint=null;const ab=new Set(AV.open);await avLeer(files);ab.forEach(k=>AV.open.add(k));if(AV.rows.length)avRender()}}
+    if(est.pers&&est.persSes!==CLOUD.ses){PERS=Object.assign({t:{},r:{}},est.pers);try{localStorage.setItem(PERS_KEY,JSON.stringify(PERS))}catch(e){}if(AV.rows.length)avRender()}
+  }finally{CLOUD.applying=false;cloudUI()}
+}
+function cloudRegs(q){
+  const arr=q.docs.map(d=>d.data()).filter(r=>r&&r.id);
+  CLOUD.regHash={};arr.forEach(r=>CLOUD.regHash[r.id]=JSON.stringify(r));
+  if(CLOUD.editor&&!q.metadata.fromCache&&!arr.length&&RG.length){cloudRegsSync();return}   // primera subida de lo que el editor ya tenía
+  RG=arr.sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.guardado.localeCompare(a.guardado));
+  idb.set(RG_DB,RG);rgOps();if(SEC==='RG')rgRender();
+}
+// --- publicar (solo editor) ---
+const puedePub=()=>CLOUD.on&&CLOUD.editor&&!CLOUD.applying&&CLOUD.db;
+async function cloudPut(key,obj){
+  const data=await gz(JSON.stringify(obj)),n=Math.max(1,Math.ceil(data.length/CH)),ver=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const col=CLOUD.db.collection(COL);
+  for(let i=0;i<n;i++)await col.doc(`p_${key}_${ver}_${i}`).set({d:data.slice(i*CH,(i+1)*CH)});
+  const prev=(CLOUD.estado&&CLOUD.estado.parts||{})[key];
+  CLOUD.applied[key]=ver;
+  await col.doc('estado').set({at:Date.now(),por:CLOUD.user.email,parts:{[key]:{ver,n,ses:CLOUD.ses,at:Date.now(),kb:Math.round(data.length/1024)}}},{merge:true});
+  if(prev&&prev.ver!==ver)for(let i=0;i<prev.n;i++)col.doc(`p_${key}_${prev.ver}_${i}`).delete().catch(()=>{});
+}
+function aviso(ok,txt){toast(ok?'☁ '+txt:'⚠ No se pudo publicar en la nube: '+txt)}
+window.cloudPubExcel=rows=>{if(!puedePub())return;
+  const trim=rows.filter(r=>r&&r.some(c=>c!==''&&c!=null));
+  cloudPut('excel',{file:FILE,rows:trim}).then(()=>aviso(true,'Excel publicado para los veedores')).catch(e=>aviso(false,e.message))};
+window.cloudPubCSV=()=>{if(!puedePub())return;
+  const ps=['BK36','BK82'].filter(k=>AV.files[k]&&AV.files[k].txt&&AV.files[k]._pub!==AV.files[k].txt).map(k=>{AV.files[k]._pub=AV.files[k].txt;return cloudPut(k,{name:AV.files[k].name,txt:AV.files[k].txt})});
+  if(ps.length)Promise.all(ps).then(()=>aviso(true,'Avance publicado para los veedores')).catch(e=>aviso(false,e.message))};
+window.cloudPubPers=()=>{if(!puedePub())return;
+  CLOUD.db.collection(COL).doc('estado').set({at:Date.now(),pers:PERS,persSes:CLOUD.ses},{merge:true}).catch(e=>aviso(false,e.message))};
+window.cloudRegsSync=()=>{if(!puedePub())return;
+  const col=CLOUD.db.collection('registros'),ids=new Set(RG.map(r=>r.id));
+  RG.forEach(r=>{const h=JSON.stringify(r);if(CLOUD.regHash[r.id]!==h){CLOUD.regHash[r.id]=h;col.doc(r.id).set(r).catch(e=>aviso(false,e.message))}});
+  Object.keys(CLOUD.regHash).forEach(id=>{if(!ids.has(id)){delete CLOUD.regHash[id];col.doc(id).delete().catch(()=>{})}});
+};
+// --- panel ---
+$('#cloudBtn').onclick=()=>{const c=cloudCfg();if(c){$('#cloudOwner').value=c.owner||'';$('#cloudMail').value=$('#cloudMail').value||c.owner||''}
+  $('#cloudCfgBox').open=!c;const emb=!!(CLOUD_EMB&&CLOUD_EMB.config);$('#cloudCfg').style.display=emb?'none':'';$('#cloudSaveCfg').style.display=emb?'none':'';$('#cloudOff').style.display=emb?'none':'';cloudUI();$('#cloudM').classList.remove('hide')};
+$('#cloudOwner').oninput=()=>$('#cloudRules').textContent=reglas((cloudCfg()||{}).owner||$('#cloudOwner').value.trim());
+$('#cloudClose').onclick=()=>$('#cloudM').classList.add('hide');
+$('#cloudRulesCopy').onclick=()=>copiar($('#cloudRules').textContent,'📋 Reglas copiadas');
+$('#cloudSaveCfg').onclick=()=>{const cfg=parseFbCfg($('#cloudCfg').value),owner=$('#cloudOwner').value.trim();
+  if(!cfg){toast('⚠ No reconozco la configuración: pega el bloque firebaseConfig completo');return}
+  if(!/@/.test(owner)){toast('⚠ Escribe el correo del dueño (editor)');return}
+  try{localStorage.setItem('ce_cloud_cfg',JSON.stringify({config:cfg,owner}))}catch(e){}
+  toast('☁ Configuración guardada. Conectando…');setTimeout(()=>location.reload(),600)};
+$('#cloudOff').onclick=()=>{try{localStorage.removeItem('ce_cloud_cfg')}catch(e){}toast('Desconectado de la nube');setTimeout(()=>location.reload(),600)};
+$('#cloudIn').onclick=async()=>{if(!CLOUD.auth){toast('⚠ Primero conecta la nube');return}
+  try{await CLOUD.auth.signInWithEmailAndPassword($('#cloudMail').value.trim(),$('#cloudPass').value);$('#cloudPass').value='';
+    toast(CLOUD.editor?'✏ Entraste como editor':'Entraste, pero ese correo no es el del dueño: sigues como veedor');
+    // al entrar, publicar lo que ya está cargado en esta computadora
+    setTimeout(()=>{if(CLOUD.editor){if(LINES.length&&window.__lastRows)cloudPubExcel(window.__lastRows);cloudPubCSV();cloudRegsSync()}},800)}
+  catch(err){toast('⚠ No se pudo entrar: '+(err.code==='auth/invalid-credential'||err.code==='auth/wrong-password'?'correo o clave incorrectos':err.message))}};
+$('#cloudPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('#cloudIn').click()});
+$('#cloudOut').onclick=async()=>{await CLOUD.auth.signOut();toast('Saliste: modo veedor')};
+cloudInit();
 </script>
 </body>
 </html>
