@@ -998,7 +998,7 @@ const infoHTML=(trans,cli)=>{const i=infoCli(trans,cli);
 const popHTML=r=>`<b>${esc(r.nom)}</b><br>Cód. ${esc(r.cli)} · ${esc(r.dist)}<br>${chip(r.st)}${r.motivo?' <b>'+esc(r.motivo)+'</b>':''}<br>
       Ruta <b>${esc(r.ruta||'—')}</b> · Transp. ${esc(r.tour)} · Orden ${r.orden}<br>
       HL prog. <b>${fmt(r.hlP,3)}</b> · entreg. <b>${fmt(r.hlE,3)}</b>${r.hlR?' · rech. <b style="color:#c62828">'+fmt(r.hlR,3)+'</b>':''}<br>
-      ${r.lleg?'Llegada '+hora(r.lleg):''}${r.fin?' · Fin '+hora(r.fin):''}<br>${infoHTML(r.tour,r.cli)}`;
+      ${r.lleg?'Llegada '+hora(r.lleg):''}${r.fin?' · Fin '+hora(r.fin):''}<br>${r._rg?'':infoHTML(r.tour,r.cli)}`;
 let MAP=null,MLAYER=null,MSTATE={rows:[],title:'',general:false,off:new Set()};
 function initMap(){
   if(MAP)return;
@@ -1063,11 +1063,12 @@ function pintarMapa(fit){
   if(MLAYER)MLAYER.clearLayers();
   const sz=$('#mSize').value,M=MSTATE;
   const con=[],sin=[];
-  for(const r of M.rows){const c=MAE.data[r.cli];c?con.push({...r,lat:c[0],lon:c[1],dist:c[2]}):sin.push(r)}
+  const VW=M.rg?'ruta':AV.view;
+  for(const r of M.rows){const c=r._rg?(r.lat!=null?[r.lat,r.lon,r.dist]:null):MAE.data[r.cli];c?con.push({...r,lat:c[0],lon:c[1],dist:c[2]}):sin.push(r)}
   const vis=con.filter(r=>!M.off.has(r.st));
   // recorrido en orden de visita (solo una ruta/transporte)
   const lines=[];
-  if(!M.general&&AV.view!=='cd'){
+  if(!M.general&&VW!=='cd'){
     const byT={};vis.forEach(r=>(byT[r.tour]=byT[r.tour]||[]).push(r));
     Object.values(byT).forEach(a=>{a.sort((x,y)=>x.orden-y.orden);if(a.length>1)lines.push(a)});
   }
@@ -1091,9 +1092,10 @@ function pintarMapa(fit){
     ORDEN.filter(k=>m.c[k]).map(k=>`<div class="mst${M.off.has(k)?' off':''}" data-st="${k}"><i style="background:${estC(k)}"></i>${estN(k)}<span class="c">${m.c[k]}</span></div>`).join('')+
     `<h4>Tamaño = ${sz==='hlP'?'HL programado':'HL entregado'}</h4><div class="bubleg">${[0.25,1,3,8].map(v=>`<div><span style="width:${radio(v)*2}px;height:${radio(v)*2}px"></span>${v} HL</div>`).join('')}</div>`;
   if(sin.length)h+=`<div class="warn" style="margin-top:10px">${sin.length} cliente(s) sin coordenadas en el maestro${Object.keys(MAE.data).length?'':' — carga el maestro de clientes'}.</div>`;
-  if(M.general&&AV.view!=='cliente'){
-    const gs=avAgrupar(M.rows,AV.view==='cd'?'ruta':AV.view).sort((a,b)=>a.avance-b.avance);
-    h+=`<h4>${AV.view==='tour'?'Transportes':'Rutas'} (menor avance primero)</h4>`+gs.map(o=>`<div class="mrk" data-k="${esc(o.key)}"><span><b>${esc(o.lbl)}</b>${(AV.view==='ruta'||AV.view==='cd')&&o.lbl!=='Transp. '+o.toursS?' <span class="mut">'+esc(o.toursS)+'</span>':''}${o.de?' <span class="tag de">DOS ESPARTANOS</span>':''}</span><b>${fmt(o.avance,1)}%</b></div>`).join('');
+  if(M.rg)h=`<div class="warn" style="margin:0 0 10px;background:#eef5fc;border-color:#1f4e79;color:#1f4e79">📒 Foto guardada al registrar: así estaba el avance en ese corte.</div>`+h;
+  if(M.general&&VW!=='cliente'){
+    const gs=avAgrupar(M.rows,VW==='cd'?'ruta':VW).sort((a,b)=>a.avance-b.avance);
+    h+=`<h4>${VW==='tour'?'Transportes':'Rutas'} (menor avance primero)</h4>`+gs.map(o=>`<div class="mrk" data-k="${esc(o.key)}"><span><b>${esc(o.lbl)}</b>${(VW==='ruta'||VW==='cd')&&o.lbl!=='Transp. '+o.toursS?' <span class="mut">'+esc(o.toursS)+'</span>':''}${o.de?' <span class="tag de">DOS ESPARTANOS</span>':''}</span><b>${fmt(o.avance,1)}%</b></div>`).join('');
   }
   $('#mSide').innerHTML=h;
 }
@@ -1101,7 +1103,8 @@ $('#mSide').onclick=e=>{
   if(MSTATE.mode==='HL'){const v=e.target.closest('[data-ver]');if(v){const pv=VIEW;VIEW='ruta';abrirMapaHL(v.dataset.ver);VIEW=pv;return}
     const st=e.target.closest('.mst');if(st){const k=st.dataset.st;MSTATE.off.has(k)?MSTATE.off.delete(k):MSTATE.off.add(k);pintarMapaHL(false)}return}
   const st=e.target.closest('.mst');if(st){const k=st.dataset.st;MSTATE.off.has(k)?MSTATE.off.delete(k):MSTATE.off.add(k);pintarMapa(false);return}
-  const rk=e.target.closest('.mrk');if(rk){if(AV.view==='cd'||AV.view==='cliente'){AV.view='ruta';document.querySelectorAll('.avtab').forEach(x=>x.classList.toggle('on',x.dataset.v==='ruta'));avRender()}abrirMapa(rk.dataset.k)}
+  const rk=e.target.closest('.mrk');if(rk&&MSTATE.rg){abrirMapaRG(MSTATE.rg,rk.dataset.k);return}
+  if(rk){if(AV.view==='cd'||AV.view==='cliente'){AV.view='ruta';document.querySelectorAll('.avtab').forEach(x=>x.classList.toggle('on',x.dataset.v==='ruta'));avRender()}abrirMapa(rk.dataset.k)}
 };
 $('#mSize').onchange=()=>pintarMapa(false);
 $('#mClose').onclick=()=>$('#mapM').classList.add('hide');
@@ -1346,7 +1349,7 @@ $('#kmlBtn').onclick=()=>descargarKML(MSTATE,$('#mTit').textContent.trim(),$('#m
 function descargarKML(M,titulo,sub){
   const hlm=M.mode==='HL';
   const pts=[];
-  for(const r of M.rows){const c=MAE.data[r.cli];if(!c)continue;
+  for(const r of M.rows){const c=r._rg?(r.lat!=null?[r.lat,r.lon,r.dist]:null):MAE.data[r.cli];if(!c)continue;
     if(hlm?M.off.has(r[M.grpBy]):M.off.has(r.st))continue;
     pts.push({...r,lat:c[0],lon:c[1],dist:c[2]})}
   if(!pts.length){alert('No hay clientes con coordenadas en este mapa.');return}
@@ -1658,14 +1661,49 @@ $('#rgSave').onclick=async()=>{
   const filas=g.map(o=>({ruta:o.lbl,cd:o.dcs,transporte:o.toursS,placa:o.placasS,de:o.de,pers:+persDe(o)||0,
     cli:o.tot,at:o.at,par:o.par,mod:o.mod,cur:o.cur,pen:o.pen,rep:o.rep,avance:+o.avance.toFixed(2),
     hlP:+o.hlP.toFixed(3),hlE:+o.hlE.toFixed(3),hlR:+o.hlR.toFixed(3),hlPen:+o.hlPen.toFixed(3)}));
-  const reg={id:Date.now().toString(36),fecha,corte,guardado:new Date().toISOString(),filtro,rows:filas,tot:rgTot(filas)};
+  const mapa=rgFotoMapa(rows);
+  const reg={id:Date.now().toString(36),fecha,corte,guardado:new Date().toISOString(),filtro,rows:filas,tot:rgTot(filas),mapa};
   const prev=RG.findIndex(r=>r.fecha===fecha&&r.filtro===filtro);
   if(prev>=0&&confirm(`Ya hay un registro del ${fmtF(fecha)} (${filtro}) guardado a las ${new Date(RG[prev].guardado).toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})}.\n\nAceptar = reemplazarlo con el cuadro actual\nCancelar = guardar uno nuevo además del anterior`))RG[prev]=reg;
   else RG.push(reg);
   RG.sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.guardado.localeCompare(a.guardado));
   const ok=await rgGuardar();rgOps();
-  toast(ok?`💾 Registrado: ${fmtF(fecha)} · ${filas.length} rutas · ${reg.tot.pers} personas · avance ${fmt(reg.tot.avance,1)}%`:'⚠ No se pudo guardar en este navegador');
+  toast(ok?`💾 Registrado: ${fmtF(fecha)} · ${filas.length} rutas · ${reg.tot.pers} personas · avance ${fmt(reg.tot.avance,1)}%${mapa?' · 🗺 con mapa':' · ⚠ sin mapa (muy grande)'}`:'⚠ No se pudo guardar en este navegador');
 };
+// foto del mapa al momento de registrar: tours + puntos (cliente, estado, HL, coordenadas, horas)
+function rgFotoMapa(rows){
+  const T=[],ti=new Map(),P=[];
+  for(const r of rows){const k=r.tour+'|'+r.ruta;
+    if(!ti.has(k)){ti.set(k,T.length);T.push([r.tour,r.ruta||'',r.dc||'',r.placa||'',r.cond||''])}
+    const c=MAE.data[r.cli],r3=n=>Math.round((+n||0)*1000)/1000;
+    P.push([ti.get(k),r.cli,r.nom||'',ORDEN.indexOf(r.st),r.orden||0,r3(r.hlP),r3(r.hlE),r3(r.hlR),
+      c?+(+c[0]).toFixed(5):null,c?+(+c[1]).toFixed(5):null,c?c[2]||'':'',r.lleg||'',r.fin||'',r.motivo||''])}
+  let txt=JSON.stringify({v:1,T,P});
+  if(txt.length>900000){P.forEach(x=>{x[11]='';x[12]='';x[13]=''});txt=JSON.stringify({v:1,T,P})}   // límite de la nube
+  return txt.length>900000?'':txt}
+function rgMapaRows(reg){
+  if(!reg||!reg.mapa)return [];
+  if(reg._mr)return reg._mr;
+  let j;try{j=JSON.parse(reg.mapa)}catch(e){return []}
+  return Object.defineProperty(reg,'_mr',{value:j.P.map(x=>{const t=j.T[x[0]]||[];const ruta=t[1]||'';
+    return {_rg:true,tour:t[0],ruta,dc:t[2],placa:t[3],cond:t[4],op:ruta?opDe(ruta):CFG.otro,cli:x[1],nom:x[2],st:ORDEN[x[3]]||'NOT_STARTED',orden:x[4],
+      hlP:x[5],hlE:x[6],hlR:x[7],lat:x[8],lon:x[9],dist:x[10],lleg:x[11],fin:x[12],motivo:x[13],tst:''}}),enumerable:false})._mr}
+function abrirMapaRG(id,key){
+  const reg=RG.find(x=>x.id===id);if(!reg)return;
+  const all=rgMapaRows(reg);if(!all.length){toast('Este registro no tiene mapa guardado (se registró antes de esta versión)');return}
+  const it=key==null?all:all.filter(r=>keyOf(r,'ruta')===key);
+  MSTATE={rows:it,general:key==null,off:new Set(),key,rg:id};
+  const g=key==null?null:avAgrupar(it,'ruta')[0];
+  $('#mTit').innerHTML=(key==null?'Mapa general':`Ruta ${esc(g?g.lbl:key)}${g&&g.de?' <span class="tag de">DOS ESPARTANOS</span>':''}`)+` · <span style="color:#1f4e79">📒 Registro ${fmtF(reg.fecha)}</span>`;
+  $('#mSub').textContent=(key==null?reg.filtro:['Transp. '+g.toursS,'Placa '+g.placasS,g.dcs].join(' · '))+' · corte '+(reg.corte||'—')+' · registrado '+new Date(reg.guardado).toLocaleString('es-PE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  $('#mSize').parentElement.style.display='';$('#mBack').onclick=()=>abrirMapaRG(id,null);
+  $('#mBack').style.display=key==null?'none':'';
+  $('#mapM').classList.remove('hide');
+  initMap();
+  setTimeout(()=>{if(MAP)MAP.invalidateSize();pintarMapa(true)},60);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rgmap]');if(!b)return;e.preventDefault();e.stopPropagation();
+  abrirMapaRG(b.dataset.rgmap,b.dataset.k||null)},true);
 function rgTot(f){const s=k=>f.reduce((a,r)=>a+(+r[k]||0),0);const cli=s('cli'),cerr=s('at')+s('par')+s('mod')+s('rep');
   return {rutas:f.length,pers:s('pers'),cli,at:s('at'),par:s('par'),mod:s('mod'),cur:s('cur'),pen:s('pen'),avance:cli?cerr/cli*100:0,hlP:s('hlP'),hlE:s('hlE'),hlR:s('hlR'),hlPen:s('hlPen')}}
 function rgOps(){const v=$('#rgOp').value,ops=[...new Set(RG.map(r=>r.filtro))];
@@ -1699,17 +1737,18 @@ function rgRender(){
   // lista de registros
   $('#rgTbl').innerHTML='<thead><tr><th style="width:30px"><input type="checkbox" id="rgAll" title="Marcar todos"></th><th>Fecha ruta</th><th>Corte</th><th>Filtro</th><th class="n">Rutas</th><th class="n">Pers.</th><th class="n">Clien.</th><th class="n">Atend.</th><th class="n">Pend.</th><th class="n">Avance</th><th class="n">HL Prog.</th><th class="n">HL Entr.</th><th class="n">HL Pend.</th><th>Registrado</th><th></th></tr></thead><tbody>'+
     (sel.length?sel.map(r=>`<tr class="${RG_VER===r.id?'sel':''}"><td><input type="checkbox" class="rgChk" value="${r.id}"${RG_MARK.has(r.id)?' checked':''}></td><td><b>${fmtF(r.fecha)}</b></td><td class="mut">${esc(r.corte||'')}</td><td>${esc(r.filtro)}</td><td class="n">${r.tot.rutas}</td><td class="n"><b>👥 ${r.tot.pers}</b></td><td class="n">${r.tot.cli}</td><td class="n">${r.tot.at}</td><td class="n">${r.tot.pen}</td><td class="n"><b>${fmt(r.tot.avance,1)}%</b></td><td class="n">${fmt(r.tot.hlP,2)}</td><td class="n hl">${fmt(r.tot.hlE,2)}</td><td class="n" style="color:#be185d;font-weight:800">${fmt(r.tot.hlPen,2)}</td><td class="mut">${new Date(r.guardado).toLocaleString('es-PE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</td>
-      <td style="white-space:nowrap"><button class="mbtn" data-ver="${r.id}">👁 Ver</button> <button class="mbtn cbtn" data-del="${r.id}" title="Eliminar este registro">🗑 Eliminar</button></td></tr>`).join('')
+      <td style="white-space:nowrap"><button class="mbtn" data-ver="${r.id}">👁 Ver</button> ${r.mapa?`<button class="mbtn" data-rgmap="${r.id}" title="Ver el mapa tal como estaba al registrar">🗺 Mapa</button> `:''}<button class="mbtn cbtn" data-del="${r.id}" title="Eliminar este registro">🗑 Eliminar</button></td></tr>`).join('')
       :'<tr><td colspan="15" class="mut" style="padding:20px;text-align:center">Aún no hay registros. En <b>Avance de atenciones</b> usa el botón <b>💾 Registrar cuadro</b>.</td></tr>')+'</tbody>';
   if($('#rgAll'))$('#rgAll').checked=sel.length>0&&sel.every(r=>RG_MARK.has(r.id));rgBtnDel();
   // detalle
   const r=RG.find(x=>x.id===RG_VER);
   $('#rgDetCard').classList.toggle('hide',!r);
-  if(r){$('#rgDetTit').innerHTML=`Detalle del ${fmtF(r.fecha)} · ${esc(r.filtro)} · corte ${esc(r.corte||'—')}`;
+  if(r){$('#rgDetTit').innerHTML=`Detalle del ${fmtF(r.fecha)} · ${esc(r.filtro)} · corte ${esc(r.corte||'—')}`+(r.mapa?` <button class="btn btn-p" data-rgmap="${r.id}" style="margin-left:8px">🗺 Mapa general</button>`:' <span class="mut" style="font-weight:400">(sin mapa: registrado antes)</span>');
     const q=norm($('#rgQ').value),fs=r.rows.filter(x=>!q||norm([x.ruta,x.transporte,x.placa,x.cd].join(' ')).includes(q));
     const t=rgTot(fs);
-    $('#rgDet').innerHTML='<thead><tr>'+RCOL.map(([,h,n])=>`<th class="${n||''}">${h}</th>`).join('')+'</tr></thead><tbody>'+fs.map(x=>`<tr class="row${x.de?' de':''}">`+RCOL.map(([k,,n])=>rcell(x,k,n)).join('')+'</tr>').join('')+
-      '</tbody><tfoot><tr>'+RCOL.map(([k,,n],i)=>i===0?`<td>TOTAL (${fs.length})</td>`:k==='transporte'?'<td></td>':k==='pers'?`<td class="n">👥 ${t.pers}</td>`:rcell(t,k,n)).join('')+'</tr></tfoot>';}
+    const mc=x=>r.mapa?`<td><button class="mbtn" data-rgmap="${r.id}" data-k="${esc(x.ruta+'|'+x.transporte)}" title="Mapa de esta ruta al registrar">🗺</button></td>`:'<td></td>';
+    $('#rgDet').innerHTML='<thead><tr>'+RCOL.map(([,h,n])=>`<th class="${n||''}">${h}</th>`).join('')+'<th>Mapa</th></tr></thead><tbody>'+fs.map(x=>`<tr class="row${x.de?' de':''}">`+RCOL.map(([k,,n])=>rcell(x,k,n)).join('')+mc(x)+'</tr>').join('')+
+      '</tbody><tfoot><tr>'+RCOL.map(([k,,n],i)=>i===0?`<td>TOTAL (${fs.length})</td>`:k==='transporte'?'<td></td>':k==='pers'?`<td class="n">👥 ${t.pers}</td>`:rcell(t,k,n)).join('')+'<td></td></tr></tfoot>';}
   // resumen por ruta
   const q=norm($('#rgQ').value),m=new Map();
   for(const x of U){if(q&&!norm([x.ruta,x.transporte,x.placa].join(' ')).includes(q))continue;
