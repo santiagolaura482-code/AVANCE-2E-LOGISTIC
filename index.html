@@ -132,6 +132,11 @@ body.veedor #drop{pointer-events:none;border-style:solid}
 #cloudM textarea{width:100%;min-height:120px;font:12px Consolas,monospace;padding:8px;border:1px solid var(--line);border-radius:8px}
 #cloudM input{padding:9px;border:1px solid var(--line);border-radius:8px;font-size:15px;width:100%}
 #cloudM pre{background:#1f2a44;color:#e8eef7;padding:10px;border-radius:8px;font-size:12px;overflow:auto;white-space:pre}
+.ckdIn{width:100%;padding:8px;border:1.5px solid #b9c3d3;border-radius:8px;font:600 14px Segoe UI,Arial;background:#fff}
+.ckdIn:focus{outline:2px solid #b8860b;border-color:#b8860b}
+.ckdIn.err{border-color:#c62828;background:#fdecea}
+.ckdOk{color:#1e8e3e;font-weight:800}.ckdNo{color:#be185d;font-weight:700}
+body.veedor .ckdIn{pointer-events:none;background:#f3f5f9}
 .mbtn:hover{background:#1f4e79;color:#fff}
 .mapmodal{position:fixed;inset:0;background:rgba(15,20,35,.6);display:flex;align-items:center;justify-content:center;z-index:2000}
 .mapmodal.hide{display:none}
@@ -340,6 +345,12 @@ body.veedor #drop{pointer-events:none;border-style:solid}
   </div>
   <div class="kpis" id="ckKpis"></div>
   <div class="card" style="margin-bottom:16px"><h3 id="ckTit">Cumplimiento de checklist</h3><div class="tw"><table id="ckTbl" class="cardify"></table></div></div>
+  <div class="card" style="margin-bottom:16px;border:2px solid #1f4e79">
+    <h3 style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">📝 Datos reales para cargar checklists <span class="mut" id="ckdInfo" style="font-weight:600"></span>
+      <span style="flex:1"></span><button class="btn btn-p" id="ckdCopy">📋 Copiar datos para Claude</button></h3>
+    <p class="mut" style="margin:8px 16px">Escribe por cada placa el <b>chofer que manejó</b>, el <b>kilometraje real del odómetro</b> (inicio y final) y si hubo <b>observaciones</b>. Se guarda solo. Luego toca <b>📋 Copiar datos para Claude</b> y pégalo en el chat.</p>
+    <div class="tw"><table id="ckdTbl" class="cardify"></table></div>
+  </div>
   <div class="card"><h3>Otras placas con checklist ese día (no programadas en el filtro)</h3><div class="tw"><table id="ckOtras" class="cardify"></table></div></div>
   <p class="mut">Datos leídos del <b>Histórico de VecFleet</b> (inspección vehicular: Inicio de Ruta y Final de Ruta). Las placas programadas salen del Excel de entregas y de los CSV de BEES de esa fecha. El sistema solo lee VecFleet: no crea ni modifica checklists.</p>
  </div>
@@ -1781,6 +1792,7 @@ async function _aplicar(est){
       for(const k of csv){CLOUD.applied[k]=P[k].ver;if(P[k].ses===CLOUD.ses)continue;const o=await leerParte(k,P[k]);files.push({name:o.name,text:async()=>o.txt})}
       if(files.length){slotHint=null;const ab=new Set(AV.open);await avLeer(files);ab.forEach(k=>AV.open.add(k));if(AV.rows.length)avRender()}}
     if(P.VF&&P.VF.ver!==CLOUD.applied.VF){CLOUD.applied.VF=P.VF.ver;if(P.VF.ses!==CLOUD.ses){const o=await leerParte('VF',P.VF);VF.items=o.items||[];VF.at=o.at;idb.set('vf',VF);if(window.ckRender)ckRender()}}
+    if(window.__ckdApply)__ckdApply(est);
     if(est.pers&&est.persSes!==CLOUD.ses){PERS=Object.assign({t:{},r:{}},est.pers);try{localStorage.setItem(PERS_KEY,JSON.stringify(PERS))}catch(e){}if(AV.rows.length)avRender()}
   }finally{CLOUD.applying=false;cloudUI()}
 }
@@ -1932,7 +1944,7 @@ function ckRender(){
     (otras.length?otras.map(([pl,c])=>`<tr class="row"><td><b>${esc(pl)}</b></td><td>${ckCelda(c.ini[0])}</td><td>${ckCelda(c.fin[0])}</td></tr>`).join(''):'<tr><td colspan="3" class="mut" style="padding:12px;text-align:center">Ninguna.</td></tr>')+'</tbody>';
   $('#ckInfo').textContent=VF.at?`VecFleet leído ${new Date(VF.at).toLocaleString('es-PE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} · ${VF.items.length} inspecciones`:'Aún no se leyó VecFleet';
 }
-['#ckFecha','#ckOp'].forEach(id=>$(id).onchange=ckRender);$('#ckQ').oninput=ckRender;
+['#ckFecha','#ckOp'].forEach(id=>$(id).onchange=()=>ckRender());$('#ckQ').oninput=()=>ckRender();
 $('#ckCopy').onclick=()=>{const fecha=$('#ckFecha').value,pend=CK_LAST.filter(r=>!(r.ini&&r.fin));
   if(!CK_LAST.length){toast('No hay placas programadas');return}
   const txt=`*Checklist pendientes ${fmtF(fecha)}* (${$('#ckOp').value==='DE'?'Dos Espartanos':'Empresa'})\n`+(pend.length?pend.map(r=>`• ${r.placa} (${r.rutasS}): falta ${!r.ini&&!r.fin?'INICIO y FINAL':!r.ini?'INICIO':'FINAL'}`).join('\n'):'✅ Todas las placas tienen inicio y final de ruta.')+`\nCompletos: ${CK_LAST.length-pend.length} de ${CK_LAST.length}`;
@@ -1964,6 +1976,50 @@ window.addEventListener('message',e=>{
   toast('✔ Checklists de VecFleet actualizados');setTimeout(()=>$('#vfM').classList.add('hide'),1500);
   if(window.puedePub&&puedePub())cloudPut('VF',{items:VF.items,at:VF.at}).then(()=>toast('☁ Checklist publicado para los veedores')).catch(err=>toast('⚠ No se pudo publicar: '+err.message));
 });
+
+// ---------- Datos reales para cargar checklists (chofer, km, observaciones) ----------
+const CKD_KEY='ce_ckd_v1';
+let CKD={};try{CKD=JSON.parse(localStorage.getItem(CKD_KEY)||'{}')}catch(e){}
+function ckdGuardar(){try{localStorage.setItem(CKD_KEY,JSON.stringify(CKD))}catch(e){}
+  clearTimeout(window.__ckdT);window.__ckdT=setTimeout(()=>{if(window.puedePub&&puedePub())CLOUD.db.collection(COL).doc('estado').set({at:Date.now(),ckd:CKD,ckdSes:CLOUD.ses},{merge:true}).catch(()=>{})},1200)}
+const ckdK=(f,p)=>f+'|'+p;
+function choferesDe(pl){const s=new Set();for(const it of VF.items)if(normPl(it.placa)===pl&&it.chofer)s.add(it.chofer);return [...s]}
+function ckdRender(){
+  const fecha=$('#ckFecha').value||hoyLima(),rows=CK_LAST;
+  const ro=window.CLOUD&&CLOUD.veedor?' disabled':'';
+  let listas='';
+  const html=rows.map((r,i)=>{const d=CKD[ckdK(fecha,r.placa)]||{};const dl='chf'+i;listas+=`<datalist id="${dl}">${choferesDe(r.placa).map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`;
+    const err=d.ki&&d.kf&&+d.kf<+d.ki;
+    const falta=[!r.ini?'INICIO':'',!r.fin?'FINAL':''].filter(Boolean).join(' y ');
+    return `<tr class="row${r.de?' de':''}" data-p="${esc(r.placa)}"><td><b style="font-size:16px">${esc(r.placa)}</b><br><span class="mut">${esc(r.rutasS)}</span></td>
+      <td><input class="ckdIn" data-f="ch" list="${dl}" value="${esc(d.ch||'')}" placeholder="Nombre del chofer"${ro}></td>
+      <td><input class="ckdIn${err?' err':''}" data-f="ki" inputmode="numeric" value="${esc(d.ki||'')}" placeholder="${r.ini?'ya cargado':'km inicio'}"${ro}></td>
+      <td><input class="ckdIn${err?' err':''}" data-f="kf" inputmode="numeric" value="${esc(d.kf||'')}" placeholder="${r.fin?'ya cargado':'km final'}"${ro}></td>
+      <td><input class="ckdIn" data-f="ob" value="${esc(d.ob||'')}" placeholder="sin observaciones"${ro}></td>
+      <td>${falta?`<span class="ckdNo">Falta ${falta}</span>`:'<span class="ckdOk">✔ Ya completo en VecFleet</span>'}${err?'<br><span class="ckdNo">⚠ km final menor que inicio</span>':''}</td></tr>`}).join('');
+  $('#ckdTbl').innerHTML='<thead><tr><th>Placa</th><th>Chofer</th><th>Km inicio</th><th>Km final</th><th>Observaciones</th><th>VecFleet</th></tr></thead><tbody>'+
+    (rows.length?html:'<tr><td colspan="6" class="mut" style="padding:16px;text-align:center">No hay placas programadas para esta fecha y filtro.</td></tr>')+'</tbody>'+listas;
+  const listos=rows.filter(r=>ckdListo(fecha,r)).length,pend=rows.filter(r=>!(r.ini&&r.fin)).length;
+  $('#ckdInfo').textContent=`· ${listos} de ${pend} placas pendientes con datos completos`;
+}
+function ckdListo(fecha,r){const d=CKD[ckdK(fecha,r.placa)]||{};if(r.ini&&r.fin)return false;
+  return !!(d.ch&&d.ch.trim()&&(r.ini||/^\d+$/.test(d.ki||''))&&(r.fin||/^\d+$/.test(d.kf||''))&&!(d.ki&&d.kf&&+d.kf<+d.ki))}
+$('#ckdTbl').addEventListener('change',e=>{const i=e.target.closest('.ckdIn');if(!i)return;
+  const pl=i.closest('tr').dataset.p,fecha=$('#ckFecha').value||hoyLima(),k=ckdK(fecha,pl);
+  let v=i.value.trim();if(i.dataset.f==='ki'||i.dataset.f==='kf')v=v.replace(/[^\d]/g,'');
+  CKD[k]=Object.assign({},CKD[k],{[i.dataset.f]:v,at:Date.now()});ckdGuardar();ckdRender()});
+$('#ckdCopy').onclick=()=>{const fecha=$('#ckFecha').value||hoyLima();
+  let lin=CK_LAST.filter(r=>!(r.ini&&r.fin)).map(r=>{const d=CKD[ckdK(fecha,r.placa)]||{};
+    if(!ckdListo(fecha,r))return (d.ch||d.ki||d.kf)?`${r.placa} – ⚠ FALTAN DATOS (chofer y/o km)`:null;
+    const partes=[];if(!r.ini)partes.push(`inicio ${d.ki} km`);if(!r.fin)partes.push(`final ${d.kf} km`);
+    return `${r.placa} (${r.rutasS}) – ${d.ch.trim()} – ${partes.join(' / ')} – ${d.ob&&d.ob.trim()?'observaciones: '+d.ob.trim():'sin observaciones'}`});
+  const vacias=lin.filter(x=>x===null).length;lin=lin.filter(Boolean);
+  if(!lin.length){toast(vacias?'Primero escribe los datos de al menos una placa':'No hay placas pendientes de checklist');return}
+  if(vacias)lin.push(`(${vacias} placa(s) pendientes sin datos todavía)`);
+  copiar(`Checklists ${fmtF(fecha)} — datos reales reportados por los choferes:\n`+lin.join('\n'),'📋 Datos copiados: pégalos en el chat con Claude')};
+// enganchar al render del checklist y a la nube
+const __ckR=ckRender;ckRender=function(){__ckR();ckdRender()};
+window.__ckdApply=est=>{if(est&&est.ckd&&est.ckdSes!==CLOUD.ses){CKD=Object.assign({},est.ckd);try{localStorage.setItem(CKD_KEY,JSON.stringify(CKD))}catch(e){}if(SEC==='CK')ckRender()}};
 </script>
 </body>
 </html>
