@@ -3,6 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1f2a44">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Entregas">
 <title>Hectolitros por Ruta, Transporte y Cliente</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
@@ -179,6 +186,45 @@ body.veedor #drop{pointer-events:none;border-style:solid}
   .mbody{grid-template-columns:1fr!important;grid-template-rows:1fr 38%!important}
   #mSide{border-left:0;border-top:1px solid var(--line)}
 }
+/* ---- celular: cada fila de tabla se ve como tarjeta ordenada ---- */
+@media (max-width:820px){
+  .card .tw{max-height:none!important;overflow:visible!important}
+  .card{background:transparent;border:0;overflow:visible}
+  .card h3{background:transparent;border:0;padding:6px 2px;font-size:16px}
+  table.cardify,#aTbl.cardify,#tbl.cardify{min-width:0!important;display:block;font-size:14px!important}
+  table.cardify>thead{display:none}
+  table.cardify>tbody,table.cardify>tfoot{display:block}
+  table.cardify>tbody>tr:not(.det),table.cardify>tfoot>tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;
+    padding:12px 12px 14px;margin:0 0 10px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 3px rgba(20,30,50,.06)}
+  table.cardify>tfoot>tr{background:#1f2a44;color:#fff;border-color:#1f2a44}
+  table.cardify>tfoot>tr>td{background:transparent!important;color:#fff!important}
+  table.cardify>tfoot>tr>td::before{color:#c9d3e3!important}
+  table.cardify>tbody>tr>td,table.cardify>tfoot>tr>td{display:block;border:0!important;padding:0!important;text-align:left!important;
+    white-space:normal;position:static!important;font-size:15px!important;line-height:1.25}
+  table.cardify>tbody>tr>td::before,table.cardify>tfoot>tr>td::before{content:attr(data-l);display:block;font-size:11px;font-weight:600;color:var(--mut);margin-bottom:2px;letter-spacing:.01em}
+  table.cardify>tbody>tr>td:first-child,table.cardify>tfoot>tr>td:first-child{grid-column:1/-1;font-size:17px!important;padding-bottom:6px!important;border-bottom:1px solid var(--line)!important}
+  table.cardify>tfoot>tr>td:first-child{border-color:rgba(255,255,255,.2)!important}
+  table.cardify>tbody>tr>td:first-child::before,table.cardify>tfoot>tr>td:first-child::before{display:none}
+  table.cardify>tbody>tr>td:empty,table.cardify>tfoot>tr>td:empty{display:none}
+  table.cardify td[data-l="Avance"],table.cardify td[data-l="%"],table.cardify td[data-l^="Mapa"],table.cardify td[data-l=""]{grid-column:1/-1}
+  table.cardify td[data-l="Transporte / Placa"],table.cardify td[data-l="Transporte"],table.cardify td[data-l^="Ruta /"],table.cardify td[data-l="Cliente"],table.cardify td[data-l="Dirección"],table.cardify td[data-l="Filtro"],table.cardify td[data-l="Corte"],table.cardify td[data-l="Conductor"],table.cardify td[data-l="Motivo"]{grid-column:span 2}
+  table.cardify td[data-l="Avance"] .stk,table.cardify td[data-l="Avance"] .pb{height:12px;width:100%!important;margin-top:4px}
+  table.cardify td[data-l="%"]>div{justify-content:flex-start!important}
+  table.cardify td[data-l^="Mapa"]>div{justify-content:stretch!important}
+  table.cardify td[data-l^="Mapa"] .mbtn{flex:1;padding:10px;font-size:14px!important}
+  table.cardify tr.row.de{border-left:6px solid #7a1f1f!important}
+  table.cardify tr.row.de td:first-child{border-left:0!important}
+  table.cardify>tbody>tr.det{display:block;margin:-4px 0 12px}
+  table.cardify>tbody>tr.det>td{display:block;overflow-x:auto;border-radius:12px;padding:0!important}
+  table.cardify .persIn{width:70px;font-size:16px}
+  #rgTbl.cardify td[data-l=""] .mbtn{padding:10px 14px}
+  #rgTbl.cardify>tbody>tr>td:first-child{display:none}
+  #rgTbl.cardify>tbody>tr>td:nth-child(2){grid-column:1/-1;font-size:17px!important;padding-bottom:6px!important;border-bottom:1px solid var(--line)!important}
+  #rgTbl.cardify>tbody>tr.sel{background:#fdf6e3;border-color:#b8860b}
+  #rgTbl.cardify>tbody>tr.sel>td{background:transparent!important}
+  .grid{gap:10px}
+  .tabs,.avtabs{margin-bottom:8px}
+}
 </style>
 </head>
 <body>
@@ -187,6 +233,7 @@ body.veedor #drop{pointer-events:none;border-style:solid}
   <div class="nav"><button class="on" data-s="HL">Hectolitros</button><button data-s="AV">Avance de atenciones</button><button data-s="RG">📒 Registro</button></div>
   <div class="sp"></div>
   <span id="cloudBadge" class="cbadge hide"></span>
+  <button class="btn btn-p hide" id="instBtn" title="Instalar como app en este dispositivo">📲 Instalar app</button>
   <button class="btn btn-l" id="cloudBtn" title="Compartir en vivo con otras computadoras">☁ Nube</button>
   <button class="btn btn-l hide" id="bNew">Cargar otro archivo</button>
   <button class="btn btn-p hide" id="bExp">Exportar a Excel</button>
@@ -225,7 +272,7 @@ body.veedor #drop{pointer-events:none;border-style:solid}
     </div>
 
     <div class="grid">
-      <div class="card"><h3 id="tTitle">Detalle</h3><div class="tw"><table id="tbl"></table></div></div>
+      <div class="card"><h3 id="tTitle">Detalle</h3><div class="tw"><table id="tbl" class="cardify"></table></div></div>
       <div class="card"><h3 id="cTitle">Ranking HL</h3><div class="chart" id="chart"></div></div>
     </div>
     <p class="mut">Clic en una fila para ver el detalle por material. Clic en un encabezado para ordenar.</p>
@@ -277,7 +324,7 @@ body.veedor #drop{pointer-events:none;border-style:solid}
       <button class="btn btn-p" id="pendExp" title="Descarga en Excel los clientes pendientes o con rechazo y sus productos (según los filtros)">⬇ Pendientes / Rechazos</button>
       <span class="mut" id="aCnt"></span>
     </div>
-    <div class="card"><h3 id="aTit">Avance</h3><div class="tw"><table id="aTbl"></table></div></div>
+    <div class="card"><h3 id="aTit">Avance</h3><div class="tw"><table id="aTbl" class="cardify"></table></div></div>
     <p class="mut">Clic en una ruta o transporte para ver sus clientes en orden de visita. Horas en hora de Lima.</p>
   </section>
  </div>
@@ -295,9 +342,9 @@ body.veedor #drop{pointer-events:none;border-style:solid}
     <input type="file" id="rgFile" accept="application/json,.json,text/plain" class="hide">
   </div>
   <div class="kpis" id="rgKpis"></div>
-  <div class="card" style="margin-bottom:16px"><h3>Registros guardados</h3><div class="tw" style="max-height:340px"><table id="rgTbl"></table></div></div>
-  <div class="card hide" id="rgDetCard" style="margin-bottom:16px"><h3 id="rgDetTit">Detalle</h3><div class="tw"><table id="rgDet"></table></div></div>
-  <div class="card"><h3>Resumen por ruta (periodo seleccionado)</h3><div class="tw"><table id="rgRes"></table></div></div>
+  <div class="card" style="margin-bottom:16px"><h3>Registros guardados</h3><div class="tw" style="max-height:340px"><table id="rgTbl" class="cardify"></table></div></div>
+  <div class="card hide" id="rgDetCard" style="margin-bottom:16px"><h3 id="rgDetTit">Detalle</h3><div class="tw"><table id="rgDet" class="cardify"></table></div></div>
+  <div class="card"><h3>Resumen por ruta (periodo seleccionado)</h3><div class="tw"><table id="rgRes" class="cardify"></table></div></div>
   <p class="mut">Los registros se guardan en este navegador. Usa <b>⬇ Respaldo</b> de vez en cuando para no perderlos (por ejemplo, si borras el historial de Chrome o cambias de computadora).</p>
  </div>
 </main>
@@ -1732,6 +1779,20 @@ $('#cloudIn').onclick=async()=>{if(!CLOUD.auth){toast('⚠ Primero conecta la nu
 $('#cloudPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('#cloudIn').click()});
 $('#cloudOut').onclick=async()=>{await CLOUD.auth.signOut();toast('Saliste: modo veedor')};
 cloudInit();
+
+// ---------- App instalable (celular / computadora) ----------
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+let instEv=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#instBtn').classList.remove('hide')});
+$('#instBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice.catch(()=>{});instEv=null;$('#instBtn').classList.add('hide')};
+window.addEventListener('appinstalled',()=>{$('#instBtn').classList.add('hide');toast('📲 App instalada')});
+
+// ---------- Etiquetas para la vista de tarjetas en el celular ----------
+const etiquetar=()=>{for(const t of document.querySelectorAll('table.cardify')){const h=t.tHead&&t.tHead.rows[0];if(!h)continue;
+  const names=[];for(const c of h.cells){const tx=c.textContent.replace(/[▲▼]/g,'').trim();for(let k=0;k<(c.colSpan||1);k++)names.push(tx)}
+  for(const sec of [...t.tBodies,t.tFoot].filter(Boolean))for(const r of sec.rows){if(r.classList.contains('det'))continue;let i=0;
+    for(const c of r.cells){if(c.dataset.l===undefined)c.dataset.l=names[i]||'';i+=c.colSpan||1}}}};
+new MutationObserver(()=>{clearTimeout(window.__et);window.__et=setTimeout(etiquetar,0)}).observe(document.body,{childList:true,subtree:true});
 </script>
 </body>
 </html>
