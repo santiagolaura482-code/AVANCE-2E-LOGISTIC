@@ -217,7 +217,7 @@ body.veedor #drop{pointer-events:none;border-style:solid}
 
     <div class="bar">
       <input id="q" placeholder="Buscar…">
-      <select id="fOp"><option value="">Todas (sin filtro de operador)</option></select>
+      <select id="fOp"><option value="">EMPRESA</option></select>
       <select id="fRuta"><option value="">Todas las rutas</option></select>
       <button class="btn btn-l" id="hlMapAll">🗺 Mapa general</button>
       <button class="btn btn-l" id="hlKmlAll" title="Descargar en KML todas las rutas que se ven en el cuadro">⬇ KML general</button>
@@ -381,7 +381,7 @@ const esDE=op=>op===CFG.de;
 function asignarOps(){
   for(const l of LINES)l.op=opDe(l.ruta);
   const v=$('#fOp').value;
-  $('#fOp').innerHTML='<option value="">Todas (sin filtro de operador)</option>'+[CFG.de,CFG.otro].map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('');
+  $('#fOp').innerHTML='<option value="">EMPRESA</option>'+[CFG.de,CFG.otro].map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('');
 }
 const tagOp=s=>String(s).split(' || ').filter(Boolean).map(o=>`<span class="tag${esDE(o)?' de':''}">${esc(o)}</span>`).join('');
 
@@ -729,7 +729,7 @@ function avRender(){
   const {rows,base,hayExcel}=avDatos();
   // operador
   const vo=$('#aOp').value;
-  $('#aOp').innerHTML='<option value="">Todas (sin filtro de operador)</option>'+[CFG.de,CFG.otro].map(o=>`<option${o===vo?' selected':''}>${esc(o)}</option>`).join('');
+  $('#aOp').innerHTML='<option value="">EMPRESA</option>'+[CFG.de,CFG.otro].map(o=>`<option${o===vo?' selected':''}>${esc(o)}</option>`).join('');
   const trX=new Set(LINES.map(l=>l.trans)),tCSV=new Set(AV.rows.map(r=>tourNum(r.tour_display_id))),coinc=[...tCSV].filter(t=>trX.has(t)).length;
   $('#avWarn').innerHTML=hayExcel&&!coinc?`<div class="warn">Los transportes de los CSV no coinciden con el Excel de entregas cargado (<b>${esc(FILE)}</b>). Carga el Excel de entregas v1 del mismo día de las rutas para ver número de ruta y el filtro Dos Espartanos.</div>`:hayExcel?'':'<div class="warn">Para ver el <b>número de ruta</b>, el nombre del conductor y usar el filtro <b>Dos Espartanos</b>, carga también el Excel de entregas en la pestaña Hectolitros.</div>';
   // KPIs sobre base (sin filtro de estado/búsqueda)
@@ -1491,7 +1491,7 @@ $('#rgSave').onclick=async()=>{
   const g=avAgrupar(rows,'ruta').sort((a,b)=>String(a.lbl).localeCompare(String(b.lbl),'es',{numeric:true}));
   if(!g.length){alert('El cuadro está vacío con los filtros actuales.');return}
   const fe=$('#aFe').value,fecha=fe&&fe!=='*'?fe:hoyLima();
-  const filtro=[$('#aOp').value||'Todas las rutas',$('#aCD').value||'BK36 + BK82'].join(' · ')+($('#aEs').value?' · '+estN($('#aEs').value):'')+($('#aq').value?' · "'+$('#aq').value+'"':'');
+  const filtro=[$('#aOp').value||'EMPRESA',$('#aCD').value||'BK36 + BK82'].join(' · ')+($('#aEs').value?' · '+estN($('#aEs').value):'')+($('#aq').value?' · "'+$('#aq').value+'"':'');
   const corte=['BK36','BK82'].map(d=>AV.files[d]?d+' '+AV.files[d].corte:'').filter(Boolean).join(' · ');
   const filas=g.map(o=>({ruta:o.lbl,cd:o.dcs,transporte:o.toursS,placa:o.placasS,de:o.de,pers:+persDe(o)||0,
     cli:o.tot,at:o.at,par:o.par,mod:o.mod,cur:o.cur,pen:o.pen,rep:o.rep,avance:+o.avance.toFixed(2),
