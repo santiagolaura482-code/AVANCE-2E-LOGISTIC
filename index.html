@@ -347,12 +347,12 @@ body.veedor .ckdIn{pointer-events:none;background:#f3f5f9}
   <div class="card" style="margin-bottom:16px"><h3 id="ckTit">Cumplimiento de checklist</h3><div class="tw"><table id="ckTbl" class="cardify"></table></div></div>
   <div class="card" style="margin-bottom:16px;border:2px solid #1f4e79">
     <h3 style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">📝 Datos reales para cargar checklists <span class="mut" id="ckdInfo" style="font-weight:600"></span>
-      <span style="flex:1"></span><button class="btn btn-p" id="ckdCopy">📋 Copiar datos para Claude</button></h3>
-    <p class="mut" style="margin:8px 16px">Escribe por cada placa el <b>chofer que manejó</b>, el <b>kilometraje real del odómetro</b> (inicio y final) y si hubo <b>observaciones</b>. Se guarda solo. Luego toca <b>📋 Copiar datos para Claude</b> y pégalo en el chat.</p>
+      <span style="flex:1"></span><button class="btn btn-p soloEditor" id="ckdFill" style="background:#1e8e3e">📝 Llenar en VecFleet</button><button class="btn btn-p" id="ckdCopy">📋 Copiar datos para Claude</button></h3>
+    <p class="mut" style="margin:8px 16px">Escribe por cada placa el <b>chofer que manejó</b>, el <b>kilometraje real del odómetro</b> (inicio y final) y si hubo <b>observaciones</b>. Se guarda solo. Luego toca <b>📝 Llenar en VecFleet</b>: se abre VecFleet con la lista de pendientes y cada formulario se llena solo; tú revisas los puntos con tu hoja y tocas <b>Guardar</b>.</p>
     <div class="tw"><table id="ckdTbl" class="cardify"></table></div>
   </div>
   <div class="card"><h3>Otras placas con checklist ese día (no programadas en el filtro)</h3><div class="tw"><table id="ckOtras" class="cardify"></table></div></div>
-  <p class="mut">Datos leídos del <b>Histórico de VecFleet</b> (inspección vehicular: Inicio de Ruta y Final de Ruta). Las placas programadas salen del Excel de entregas y de los CSV de BEES de esa fecha. El sistema solo lee VecFleet: no crea ni modifica checklists.</p>
+  <p class="mut">Datos leídos del <b>Histórico de VecFleet</b> (inspección vehicular: Inicio de Ruta y Final de Ruta). Las placas programadas salen del Excel de entregas y de los CSV de BEES de esa fecha. El botón <b>📝 Llenar en VecFleet</b> llena placa, chofer, tipo y km de cada checklist pendiente; <b>tú revisas y tocas Guardar</b> en cada uno (el sistema nunca guarda por su cuenta).</p>
  </div>
 
  <div id="secRG" class="hide">
@@ -406,14 +406,14 @@ body.veedor .ckdIn{pointer-events:none;background:#f3f5f9}
   <div id="vfEstado" class="warn" style="margin:12px 0">Esperando datos de VecFleet…</div>
   <ol style="line-height:1.7;padding-left:20px;margin:6px 0 14px">
     <li>Se abrió una pestaña con <b>VecFleet</b> (si no se abrió, <a href="#" id="vfReabrir">ábrela aquí</a>). Entra con tu usuario si te lo pide.</li>
-    <li>Si instalaste el <b>script de Tampermonkey v1.2</b>, los datos llegan solos. Si no, en esa pestaña toca el favorito <b>✅ Checklist a Control de Entregas</b>.</li>
-    <li>El sistema solo <b>lee</b> el histórico; no crea ni cambia checklists.</li>
+    <li>Si instalaste el <b>script de Tampermonkey v1.3</b>, los datos llegan solos. Si no, en esa pestaña toca el favorito <b>✅ Checklist a Control de Entregas</b>.</li>
+    <li>El sistema lee el histórico y, con <b>📝 Llenar en VecFleet</b>, te deja cada formulario listo para que tú lo revises y guardes.</li>
   </ol>
   <div style="background:#f3f7fb;border:1px solid var(--line);border-radius:10px;padding:12px 14px">
     <b>Favorito (una sola vez):</b> arrastra este botón a tu barra de favoritos.
     <p style="text-align:center;margin:10px 0"><a id="vfBm" class="btn btn-p" style="text-decoration:none;display:inline-block;cursor:grab">✅ Checklist a Control de Entregas</a></p>
     <p style="text-align:center;margin:8px 0"><button class="btn btn-l" id="vfCopy">📋 Copiar código del favorito</button> <button class="btn btn-l" id="vfUSCopy">📋 Copiar script Tampermonkey v1.2</button></p>
-    <p class="mut" style="margin:4px 0">El script v1.2 sirve para BEES y VecFleet: reemplaza el que ya tienes en Tampermonkey (Ctrl+A, pegar, Ctrl+S).</p>
+    <p class="mut" style="margin:4px 0">El script v1.3 sirve para BEES y VecFleet: reemplaza el que ya tienes en Tampermonkey (Ctrl+A, pegar, Ctrl+S).</p>
   </div>
 </div></div>
 
@@ -1472,7 +1472,7 @@ enviar()})()`;
 const BM_HREF='javascript:'+encodeURIComponent(AGENT_CODE);
 const VF_URL='https://ab-inbev-pe.vecfleet.io/formulario';
 const VF_ORIGIN='https://ab-inbev-pe.vecfleet.io';
-// Agente VecFleet: SOLO LEE el histórico de inspecciones (no crea ni cambia nada) y lo envía al sistema
+// Agente VecFleet: lee el histórico y, si se le pide, LLENA formularios (placa, chofer, tipo, km). NUNCA toca Guardar: eso lo hace el usuario.
 const VF_AGENT=`(()=>{if(window.__ceVF){window.__ceVF.enviar();return}
 const T=(m,ok)=>{let d=document.getElementById('__cevf');if(!d){d=document.createElement('div');d.id='__cevf';d.style.cssText='position:fixed;z-index:999999;right:14px;bottom:14px;max-width:360px;color:#fff;padding:10px 14px;border-radius:10px;font:bold 13px sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3)';document.body.appendChild(d)}d.style.background=ok===false?'#b71c1c':'#1f2a44';d.textContent=m};
 async function bajar(){const tok=localStorage.getItem('token');if(!tok)throw new Error('Inicia sesión en VecFleet');
@@ -1491,13 +1491,60 @@ async function enviar(){try{T('Control de Entregas: leyendo checklists de VecFle
 if(conectado()){window.opener.postMessage({tipo:'vf-data',items},'*');T('🟢 Control de Entregas conectado a VecFleet · '+items.length+' inspecciones leídas · '+new Date().toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})+'. Deja esta pestaña abierta.')}
 else T('⚠ Abre VecFleet desde el botón del sistema (Checklist → Actualizar desde VecFleet).',false)}
 catch(err){T('⚠ '+err.message,false);if(conectado())window.opener.postMessage({tipo:'vf-error',msg:err.message},'*')}}
-window.addEventListener('message',e=>{if(e.source===window.opener&&e.data&&e.data.tipo==='pedir-vf')enviar()});
-window.__ceVF={enviar};if(conectado())window.opener.postMessage({tipo:'vf-agente-listo'},'*');enviar()})()`;
+const SL=ms=>new Promise(r=>setTimeout(r,ms));
+const ES=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const NM=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim();
+const GR=re=>[...document.querySelectorAll('.form-group')].find(g=>{const l=g.querySelector('label');return l&&re.test(l.innerText)});
+async function esperaGR(re){for(let k=0;k<40;k++){const g=GR(re);if(g)return g;await SL(250)}throw new Error('No encontré el campo '+re.source)}
+const setNat=(el,v)=>{const P=el.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(P,'value').set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};
+async function rsel(re,buscar,ok){const g=await esperaGR(re);const inp=g.querySelector('.Select-input input');if(!inp)throw new Error('Campo sin buscador: '+re.source);
+g.querySelector('.Select-control').dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0}));inp.focus();setNat(inp,buscar);
+for(let k=0;k<25;k++){await SL(300);const op=[...g.querySelectorAll('.Select-option')].find(o=>ok(o.innerText));if(op){op.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0}));await SL(400);return op.innerText}}
+setNat(inp,'');inp.blur();return null}
+const ir=async path=>{history.pushState({},'',path);dispatchEvent(new PopStateEvent('popstate',{state:{}}));await SL(1200)};
+async function llenarForm(it){
+if(location.pathname!=='/formulario/add'||document.querySelector('.Select.has-value')){await ir('/formulario');await ir('/formulario/add')}
+if(!await rsel(/Tipo de\\s*Formulario/i,'INSPECCION',t=>/INSPECCI/i.test(t)))throw new Error('No pude elegir INSPECCIÓN VEHICULAR');
+const P=NM(it.placa).replace(/ /g,''),okP=t=>NM(t).replace(/ /g,'')===P;
+let v=await rsel(/^\\s*Veh[ií]culo/i,it.placa,okP);if(!v)v=await rsel(/^\\s*Veh[ií]culo/i,P.replace(/^PE/,''),okP);
+if(!v)throw new Error('La placa no está en la flota de esta cuenta de VecFleet');
+await SL(1200);
+const tk=NM(it.chofer).split(' ').filter(t=>t.length>2),okC=t=>{const n=NM(t);return tk.every(w=>n.includes(w))};
+let c=null;for(const w of [...tk].sort((a,b)=>b.length-a.length)){c=await rsel(/Chofer/i,w,okC);if(c)break}
+if(!c)throw new Error('No encontré al chofer en VecFleet: '+it.chofer);
+const gt=await esperaGR(/Tipo de inspecci/i);setNat(gt.querySelector('select'),it.tipo);
+const gk=await esperaGR(/kilometraje/i);setNat(gk.querySelector('input'),String(it.km));
+await SL(400);gk.scrollIntoView({block:'center'})}
+let COLA=[],ACT=null,clickG=0;try{COLA=JSON.parse(sessionStorage.getItem('__ceCola')||'[]')}catch(e){}
+const gCola=()=>{try{sessionStorage.setItem('__ceCola',JSON.stringify(COLA))}catch(e){}};
+const BTN='border:0;border-radius:8px;padding:6px 10px;font:bold 12px sans-serif;cursor:pointer;color:#fff;background:';
+function panel(){let p=document.getElementById('__cecola');if(!COLA.length){if(p)p.remove();return}
+if(!p){p=document.createElement('div');p.id='__cecola';p.style.cssText='position:fixed;z-index:999999;left:14px;bottom:14px;width:350px;max-height:72vh;overflow:auto;background:#fff;color:#1f2a44;border:2px solid #1f4e79;border-radius:12px;font:13px sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.3)';document.body.appendChild(p);p.addEventListener('click',onPanel)}
+const pend=COLA.filter(x=>x.est!=='guardado').length;
+p.innerHTML='<div style="background:#1f4e79;color:#fff;padding:8px 12px;font-weight:bold;display:flex;align-items:center;gap:8px">📝 Checklists por cargar: '+pend+'<span style="flex:1"></span><button data-a="x" title="Cerrar lista" style="'+BTN+'#c62828">✕</button></div>'+
+'<div style="padding:8px 12px;font-size:12px;background:#fff8e1;line-height:1.4">Se llenan placa, chofer, tipo y km. <b>Revisa los puntos con tu hoja y toca Guardar tú mismo</b>: Guardar firma la declaración de veracidad.</div>'+
+COLA.map((x,i)=>'<div style="padding:7px 12px;border-top:1px solid #eee;display:flex;gap:8px;align-items:center'+(i===ACT?';background:#eef5fc':'')+'"><div style="flex:1"><b>'+ES(x.placa)+'</b> · '+(/inicio/i.test(x.tipo)?'Inicio':'Final')+' · '+ES(x.km)+' km<br><span style="color:#666">'+ES(x.chofer)+'</span>'+(x.err?'<br><span style="color:#b71c1c;font-weight:bold">⚠ '+ES(x.err)+'</span>':'')+'</div>'+
+(x.est==='guardado'?'<span style="color:#1e8e3e;font-weight:bold">✔ Guardado</span>':x.est==='llenando'?'<span style="color:#1f4e79;font-weight:bold">⏳</span>':x.est==='llenado'?'<span style="color:#b8860b;font-weight:bold;text-align:right">Revisa y<br>Guardar</span><button data-a="ll" data-i="'+i+'" title="Volver a llenar" style="'+BTN+'#607d8b">↻</button>':'<button data-a="ll" data-i="'+i+'" style="'+BTN+'#1f4e79">▶ Llenar</button>')+'</div>').join('')+
+(pend?'<div style="padding:8px 12px"><button data-a="sig" style="'+BTN+'#1e8e3e;width:100%;padding:9px">▶ Llenar el siguiente</button></div>':'<div style="padding:10px 12px;color:#1e8e3e;font-weight:bold">✅ Todos guardados. Ya puedes cerrar esta lista.</div>')}
+async function llenarI(i){if(COLA.some(x=>x.est==='llenando'))return;const it=COLA[i];if(!it)return;
+COLA.forEach(x=>{if(x.est==='llenado')x.est='pend'});ACT=i;it.est='llenando';it.err='';panel();
+try{await llenarForm(it);it.est='llenado';T('✔ Formulario de '+it.placa+' llenado. Revisa los puntos y toca Guardar.')}
+catch(err){it.est='pend';it.err=err.message;ACT=null;T('⚠ '+it.placa+': '+err.message,false)}gCola();panel()}
+function onPanel(e){const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
+if(a==='x'){COLA=[];ACT=null;gCola();panel();return}
+if(a==='ll')llenarI(+b.dataset.i);
+if(a==='sig'){const i=COLA.findIndex(x=>x.est==='pend'&&!x.err);const j=i>=0?i:COLA.findIndex(x=>x.est==='pend');if(j>=0)llenarI(j);else T('Revisa y guarda el formulario abierto.')}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[type=submit]');if(b&&/Guardar/i.test(b.innerText))clickG=Date.now()},true);
+setInterval(()=>{if(ACT==null)return;const it=COLA[ACT];if(!it||it.est!=='llenado')return;
+if(location.pathname!=='/formulario/add'){if(clickG&&Date.now()-clickG<20000){it.est='guardado';T('✔ '+it.placa+' guardado en VecFleet');if(conectado())window.opener.postMessage({tipo:'vf-llenado-ok',placa:it.placa,tipo:it.tipo},'*');setTimeout(enviar,2500)}else it.est='pend';ACT=null;clickG=0;gCola();panel()}},700);
+window.addEventListener('message',e=>{if(e.source!==window.opener||!e.data)return;if(e.data.tipo==='pedir-vf')enviar();
+if(e.data.tipo==='vf-llenar'&&Array.isArray(e.data.cola)){COLA=e.data.cola.slice(0,60).map(x=>({placa:String(x.placa||''),tipo:/final/i.test(x.tipo)?'Final de Ruta':'Inicio de Ruta',chofer:String(x.chofer||''),km:String(x.km||'').replace(/[^0-9]/g,''),est:'pend',err:''}));ACT=null;gCola();panel();T('📝 '+COLA.length+' checklist(s) listos para llenar: usa la lista de la izquierda.')}});
+window.__ceVF={enviar};panel();if(conectado())window.opener.postMessage({tipo:'vf-agente-listo'},'*');enviar()})()`;
 const VF_BM_HREF='javascript:'+encodeURIComponent(VF_AGENT);
 const USERSCRIPT=`// ==UserScript==
 // @name         Control de Entregas - BEES y VecFleet automático
 // @namespace    control-entregas
-// @version      1.2
+// @version      1.3
 // @description  Envía automáticamente los datos de BK36/BK82 al sistema Control de Entregas cuando BEES se abre desde el sistema.
 // @match        https://deliver-portal.bees-platform.com/*
 // @match        https://ab-inbev-pe.vecfleet.io/*
@@ -1953,14 +2000,14 @@ $('#ckCopy').onclick=()=>{const fecha=$('#ckFecha').value,pend=CK_LAST.filter(r=
 let vfWin=null,vfListo=false;
 const vfVivo=()=>vfWin&&!vfWin.closed;
 function vfEstado(h,tipo){const el=$('#vfEstado');el.innerHTML=h;el.style.cssText='margin:12px 0;'+(tipo==='ok'?'background:#f3fbf5;border-color:#1e8e3e;color:#1e6b34':tipo==='err'?'background:#fdecea;border-color:#e57373;color:#8e1c1c':'')}
-function abrirVF(){vfListo=false;vfWin=window.open(VF_URL,'vecfleet_portal');vfEstado('⏳ Esperando a VecFleet… (con el script v1.2 es automático; si no, toca el favorito ✅ en esa pestaña)')}
+function abrirVF(){vfListo=false;vfWin=window.open(VF_URL,'vecfleet_portal');vfEstado('⏳ Esperando a VecFleet… (con el script v1.3 es automático; si no, toca el favorito ✅ en esa pestaña)')}
 function pedirVF(){if(vfVivo()&&vfListo){try{vfWin.postMessage({tipo:'pedir-vf'},VF_ORIGIN);return true}catch(e){}}return false}
 $('#vfBm').href=VF_BM_HREF;$('#vfBm').onclick=e=>{e.preventDefault();toast('Arrastra este botón a tu barra de favoritos')};
 $('#vfBtn').onclick=()=>{if(!pedirVF()){$('#vfM').classList.remove('hide');abrirVF()}else toast('⏳ Pidiendo checklists a VecFleet…')};
 $('#vfReabrir').onclick=e=>{e.preventDefault();abrirVF()};
 $('#vfClose').onclick=()=>$('#vfM').classList.add('hide');
 $('#vfCopy').onclick=()=>copiar(VF_BM_HREF,'📋 Código del favorito copiado');
-$('#vfUSCopy').onclick=()=>copiar(USERSCRIPT,'📋 Script v1.2 copiado: pégalo en Tampermonkey');
+$('#vfUSCopy').onclick=()=>copiar(USERSCRIPT,'📋 Script v1.3 copiado: pégalo en Tampermonkey');
 setInterval(()=>{const m=+$('#beesAuto').value;if(!m)return;window.__vfT=(window.__vfT||0)+1;if(window.__vfT>=m)window.__vfT=0,pedirVF()},60000);
 window.addEventListener('message',e=>{
   if(e.origin!==VF_ORIGIN||!e.data)return;
@@ -2017,6 +2064,23 @@ $('#ckdCopy').onclick=()=>{const fecha=$('#ckFecha').value||hoyLima();
   if(!lin.length){toast(vacias?'Primero escribe los datos de al menos una placa':'No hay placas pendientes de checklist');return}
   if(vacias)lin.push(`(${vacias} placa(s) pendientes sin datos todavía)`);
   copiar(`Checklists ${fmtF(fecha)} — datos reales reportados por los choferes:\n`+lin.join('\n'),'📋 Datos copiados: pégalos en el chat con Claude')};
+// ---- Llenar en VecFleet: arma la cola y la manda al agente (el usuario guarda cada uno) ----
+let vfColaPend=null;
+function ckdCola(){const fecha=$('#ckFecha').value||hoyLima(),cola=[];
+  for(const r of CK_LAST){if(r.ini&&r.fin||!ckdListo(fecha,r))continue;const d=CKD[ckdK(fecha,r.placa)]||{};
+    if(!r.ini)cola.push({placa:r.placa,tipo:'Inicio de Ruta',chofer:d.ch.trim(),km:d.ki});
+    if(!r.fin)cola.push({placa:r.placa,tipo:'Final de Ruta',chofer:d.ch.trim(),km:d.kf})}
+  return cola}
+function vfMandarCola(cola){try{vfWin.postMessage({tipo:'vf-llenar',cola},VF_ORIGIN);vfColaPend=null;
+  toast(`📝 ${cola.length} checklist(s) enviados: ve a la pestaña de VecFleet`);vfEstado(`📝 Lista de ${cola.length} checklist(s) enviada a VecFleet. Allí toca <b>▶ Llenar el siguiente</b>, revisa y toca <b>Guardar</b>.`,'ok');return true}catch(e){return false}}
+$('#ckdFill').onclick=()=>{const cola=ckdCola();
+  if(!cola.length){toast(CK_LAST.some(r=>!(r.ini&&r.fin))?'Primero completa chofer y km de las placas pendientes':'No hay checklists pendientes');return}
+  if(vfVivo()&&vfListo&&vfMandarCola(cola))return;
+  vfColaPend=cola;$('#vfM').classList.remove('hide');abrirVF();
+  vfEstado(`⏳ Abriendo VecFleet para llenar ${cola.length} checklist(s)… (necesitas el script v1.3 o el favorito ✅ actualizado)`)};
+window.addEventListener('message',e=>{if(e.origin!==VF_ORIGIN||!e.data)return;
+  if(e.data.tipo==='vf-agente-listo'&&vfColaPend){vfWin=e.source;vfListo=true;setTimeout(()=>{if(vfColaPend)vfMandarCola(vfColaPend)},300)}
+  if(e.data.tipo==='vf-llenado-ok')toast(`✔ VecFleet: ${e.data.placa} (${/final/i.test(e.data.tipo)?'final':'inicio'}) guardado`)});
 // enganchar al render del checklist y a la nube
 const __ckR=ckRender;ckRender=function(){__ckR();ckdRender()};
 window.__ckdApply=est=>{if(est&&est.ckd&&est.ckdSes!==CLOUD.ses){CKD=Object.assign({},est.ckd);try{localStorage.setItem(CKD_KEY,JSON.stringify(CKD))}catch(e){}if(SEC==='CK')ckRender()}};
