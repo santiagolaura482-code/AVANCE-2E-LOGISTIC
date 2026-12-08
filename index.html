@@ -87,6 +87,17 @@ tr.row.de td:first-child{border-left:4px solid #7a1f1f}
 .slot b{font-size:16px}.slot .st{font-size:12px;color:var(--mut);margin-top:4px}
 .slot.ok .st{color:#1e6b34}
 .avbtn{display:flex;flex-direction:column;gap:8px;justify-content:center}
+/* barra de carga compacta */
+.slots{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(300px,1.6fr);gap:8px;margin-bottom:4px}
+.slot{border-width:1px;border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.slot b{font-size:13px}
+.slot .st{font-size:12px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot .st small{color:var(--mut);font-size:11px}
+.avbtn{display:grid;grid-template-columns:1fr auto;gap:6px;align-content:center}
+.avbtn .btn{padding:7px 12px;font-size:13px;white-space:nowrap}
+.avbtn select{padding:6px!important;font-size:12px}
+.avbtn #beesMini{grid-column:1/-1;font-size:11px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avhelp{font-size:11px;margin:0 0 12px}
 .chip{display:inline-block;border-radius:10px;padding:2px 8px;font-size:11px;font-weight:600;color:#fff;white-space:nowrap}
 .stk{display:flex;height:14px;border-radius:4px;overflow:hidden;background:#eef1f5;min-width:120px}
 .stk i{display:block;height:100%}
@@ -230,6 +241,7 @@ body.veedor .ckdIn{pointer-events:none;background:#f3f5f9}
   .grid{gap:10px}
   .tabs,.avtabs{margin-bottom:8px}
 }
+@media(max-width:820px){.slots{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px}.slot{padding:7px 8px!important}.slot b{font-size:12px}.slot .st{font-size:11px}.avbtn{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -289,17 +301,17 @@ body.veedor .ckdIn{pointer-events:none;background:#f3f5f9}
   <div class="slots">
     <div class="slot" data-dc="BK36"><b>📍 BK36</b><div class="st" id="stBK36">Sin archivo — toca o arrastra aquí</div></div>
     <div class="slot" data-dc="BK82"><b>📍 BK82</b><div class="st" id="stBK82">Sin archivo — toca o arrastra aquí</div></div>
-    <div class="slot" id="slotMae"><b>🗺 Maestro clientes</b><div class="st" id="stMae">Sin maestro — carga MAESTRO_SATELITE y maestro_clientes_bk36 (.xlsx)</div></div>
+    <div class="slot" id="slotMae"><b>🗺 Maestro</b><div class="st" id="stMae">Sin maestro — carga MAESTRO_SATELITE y maestro_clientes_bk36 (.xlsx)</div></div>
     <input type="file" id="maeFile" accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.ms-excel.sheet.macroEnabled.12,.xlsx,.xls,.xlsm,text/csv,text/comma-separated-values,application/csv,text/plain,.csv" multiple class="hide">
     <div class="avbtn">
       <button class="btn btn-p" id="beesBtn" style="background:#1e8e3e">🔄 Actualizar desde BEES</button>
       <select id="beesAuto" title="Actualización automática desde BEES" style="padding:7px;border:1px solid var(--line);border-radius:8px;font-weight:600"><option value="0">Auto: apagado</option><option value="5">Auto: cada 5 min</option><option value="10">Auto: cada 10 min</option><option value="15" selected>Auto: cada 15 min</option><option value="30">Auto: cada 30 min</option><option value="60">Auto: cada 60 min</option></select>
+      <button class="btn btn-p" id="avLoad" title="Cargar los 2 CSV routes-data (BK36 y BK82) a mano">⟳ Cargar CSV</button>
+      <button class="btn btn-l hide" id="avExp">⬇ Excel</button>
       <div id="beesMini" class="mut" style="font-size:11px;line-height:1.3"></div>
-      <button class="btn btn-p" id="avLoad">⟳ Actualizar (cargar los 2 CSV)</button>
-      <button class="btn btn-l hide" id="avExp">Exportar a Excel</button>
     </div>
   </div>
-  <p class="mut" style="margin:0 0 14px">Archivos <b>routes-data_….csv</b>. En cada actualización puedes seleccionar los 2 a la vez: el sistema reconoce solo cuál es BK36 y cuál BK82, y reemplaza los anteriores.</p>
+  <p class="mut avhelp">Archivos <b>routes-data_….csv</b>: puedes cargar los 2 a la vez; el sistema reconoce cuál es BK36 y cuál BK82.</p>
 
   <section id="avApp" class="hide">
     <div id="avWarn"></div>
@@ -741,7 +753,7 @@ function avConstruir(){
   for(const dc of ['BK36','BK82']){
     const f=AV.files[dc],sl=document.querySelector(`.slot[data-dc=${dc}]`);
     sl.classList.toggle('ok',!!f);
-    $('#st'+dc).innerHTML=f?`✔ ${esc(f.name)}<br>Corte: <b>${esc(f.corte)}</b> · ${f.rows.length} clientes`:'Sin archivo — toca o arrastra aquí';
+    $('#st'+dc).innerHTML=f?`✔ <b>${esc(f.corte)}</b> <small>· ${f.rows.length} cli.</small>`:'Sin archivo — toca o arrastra aquí';sl.title=f?f.name:'';
   }
   AV.rows=[...(AV.files.BK36?.rows||[]),...(AV.files.BK82?.rows||[])];
   if(!AV.rows.length)return;
@@ -925,7 +937,8 @@ const idb={
 function maeEstado(){
   const n=Object.keys(MAE.data).length,el=$('#stMae'),sl=$('#slotMae');
   sl.classList.toggle('ok',n>0);
-  el.innerHTML=n?`✔ ${n.toLocaleString('es-PE')} clientes con coordenadas<br>${Object.entries(MAE.meta).map(([c,m])=>`<b>${esc(c)}</b>: ${m.n.toLocaleString('es-PE')} (${esc(m.fecha)})`).join(' · ')}<br><span class="mut">Coordenadas incluidas en el sistema · clic para actualizar el maestro</span>`
+  sl.title=n?Object.entries(MAE.meta).map(([c,m])=>`${c}: ${m.n.toLocaleString('es-PE')} (${m.fecha})`).join(' · ')+' · clic para actualizar el maestro':'';
+  el.innerHTML=n?`✔ <b>${n.toLocaleString('es-PE')}</b> <small>clientes</small>`
     :'Sin maestro — carga MAESTRO_SATELITE y maestro_clientes_bk36 (.xlsx)';
 }
 maeEstado();
@@ -1722,7 +1735,8 @@ const rcell=(r,k,n)=>{
   if(k==='avance')return `<td class="n"><b>${fmt(r.avance,1)}%</b><div class="pb" style="width:70px;margin-left:auto"><i style="width:${Math.min(100,r.avance)}%;background:${r.avance>=90?'#1e8e3e':r.avance>=60?'#b8860b':'#ec4899'}"></i></div></td>`;
   if(k==='hlPen')return `<td class="n" style="color:#be185d;font-weight:800">${fmt(r.hlPen,2)}</td>`;
   if(k==='hlE')return `<td class="n hl">${fmt(r.hlE,2)}</td>`;
-  if(k==='hlP'||k==='hlR')return `<td class="n">${fmt(r[k],2)}</td>`;
+  if(k==='hlR')return `<td class="n" style="color:#c62828;font-weight:700">${fmt(r.hlR,2)}</td>`;
+  if(k==='hlP')return `<td class="n">${fmt(r[k],2)}</td>`;
   if(k==='mod')return `<td class="n" style="${r.mod?'color:#c62828;font-weight:700':''}">${r.mod}</td>`;
   return `<td class="${n||''}">${esc(r[k]??'')}</td>`};
 function rgRender(){
@@ -1733,12 +1747,13 @@ function rgRender(){
     <div class="kpi"><div class="l">Personas (suma)</div><div class="v">👥 ${T.pers}</div><div class="s">${dias?fmt(T.pers/dias,1):0} por día</div></div>
     <div class="kpi"><div class="l">Clientes</div><div class="v">${T.cli.toLocaleString('es-PE')}</div><div class="s">${T.at} atendidos · ${T.pen} pendientes</div></div>
     <div class="kpi"><div class="l">Avance</div><div class="v">${fmt(T.avance,1)}%</div><div class="s">${T.mod} en modulación</div></div>
-    <div class="kpi"><div class="l">HL entregado</div><div class="v">${fmt(T.hlE,2)}</div><div class="s">de ${fmt(T.hlP,2)} prog. · pend. ${fmt(T.hlPen,2)}</div></div>`;
+    <div class="kpi"><div class="l">HL entregado</div><div class="v">${fmt(T.hlE,2)}</div><div class="s">de ${fmt(T.hlP,2)} prog. · pend. ${fmt(T.hlPen,2)}</div></div>
+    <div class="kpi"><div class="l">HL rechazado</div><div class="v" style="color:#c62828">${fmt(T.hlR,2)}</div><div class="s">${T.hlP?fmt(T.hlR/T.hlP*100,1):'0.0'}% del programado</div></div>`;
   // lista de registros
-  $('#rgTbl').innerHTML='<thead><tr><th style="width:30px"><input type="checkbox" id="rgAll" title="Marcar todos"></th><th>Fecha ruta</th><th>Corte</th><th>Filtro</th><th class="n">Rutas</th><th class="n">Pers.</th><th class="n">Clien.</th><th class="n">Atend.</th><th class="n">Pend.</th><th class="n">Avance</th><th class="n">HL Prog.</th><th class="n">HL Entr.</th><th class="n">HL Pend.</th><th>Registrado</th><th></th></tr></thead><tbody>'+
-    (sel.length?sel.map(r=>`<tr class="${RG_VER===r.id?'sel':''}"><td><input type="checkbox" class="rgChk" value="${r.id}"${RG_MARK.has(r.id)?' checked':''}></td><td><b>${fmtF(r.fecha)}</b></td><td class="mut">${esc(r.corte||'')}</td><td>${esc(r.filtro)}</td><td class="n">${r.tot.rutas}</td><td class="n"><b>👥 ${r.tot.pers}</b></td><td class="n">${r.tot.cli}</td><td class="n">${r.tot.at}</td><td class="n">${r.tot.pen}</td><td class="n"><b>${fmt(r.tot.avance,1)}%</b></td><td class="n">${fmt(r.tot.hlP,2)}</td><td class="n hl">${fmt(r.tot.hlE,2)}</td><td class="n" style="color:#be185d;font-weight:800">${fmt(r.tot.hlPen,2)}</td><td class="mut">${new Date(r.guardado).toLocaleString('es-PE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</td>
+  $('#rgTbl').innerHTML='<thead><tr><th style="width:30px"><input type="checkbox" id="rgAll" title="Marcar todos"></th><th>Fecha ruta</th><th>Corte</th><th>Filtro</th><th class="n">Rutas</th><th class="n">Pers.</th><th class="n">Clien.</th><th class="n">Atend.</th><th class="n">Pend.</th><th class="n">Avance</th><th class="n">HL Prog.</th><th class="n">HL Entr.</th><th class="n">HL Rech.</th><th class="n">HL Pend.</th><th>Registrado</th><th></th></tr></thead><tbody>'+
+    (sel.length?sel.map(r=>`<tr class="${RG_VER===r.id?'sel':''}"><td><input type="checkbox" class="rgChk" value="${r.id}"${RG_MARK.has(r.id)?' checked':''}></td><td><b>${fmtF(r.fecha)}</b></td><td class="mut">${esc(r.corte||'')}</td><td>${esc(r.filtro)}</td><td class="n">${r.tot.rutas}</td><td class="n"><b>👥 ${r.tot.pers}</b></td><td class="n">${r.tot.cli}</td><td class="n">${r.tot.at}</td><td class="n">${r.tot.pen}</td><td class="n"><b>${fmt(r.tot.avance,1)}%</b></td><td class="n">${fmt(r.tot.hlP,2)}</td><td class="n hl">${fmt(r.tot.hlE,2)}</td><td class="n" style="color:#c62828;font-weight:700">${fmt(r.tot.hlR,2)}</td><td class="n" style="color:#be185d;font-weight:800">${fmt(r.tot.hlPen,2)}</td><td class="mut">${new Date(r.guardado).toLocaleString('es-PE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</td>
       <td style="white-space:nowrap"><button class="mbtn" data-ver="${r.id}">👁 Ver</button> ${r.mapa?`<button class="mbtn" data-rgmap="${r.id}" title="Ver el mapa tal como estaba al registrar">🗺 Mapa</button> `:''}<button class="mbtn cbtn" data-del="${r.id}" title="Eliminar este registro">🗑 Eliminar</button></td></tr>`).join('')
-      :'<tr><td colspan="15" class="mut" style="padding:20px;text-align:center">Aún no hay registros. En <b>Avance de atenciones</b> usa el botón <b>💾 Registrar cuadro</b>.</td></tr>')+'</tbody>';
+      :'<tr><td colspan="16" class="mut" style="padding:20px;text-align:center">Aún no hay registros. En <b>Avance de atenciones</b> usa el botón <b>💾 Registrar cuadro</b>.</td></tr>')+'</tbody>';
   if($('#rgAll'))$('#rgAll').checked=sel.length>0&&sel.every(r=>RG_MARK.has(r.id));rgBtnDel();
   // detalle
   const r=RG.find(x=>x.id===RG_VER);
@@ -1755,7 +1770,7 @@ function rgRender(){
     const o=m.get(x.ruta)||{ruta:x.ruta,de:x.de,dias:new Set(),rows:[]};o.dias.add(x.fecha);o.rows.push(x);m.set(x.ruta,o)}
   const res=[...m.values()].map(o=>{const t=rgTot(o.rows);return {...t,ruta:o.ruta,de:o.de,dias:o.dias.size,persProm:o.dias.size?t.pers/o.dias.size:0}}).sort((a,b)=>String(a.ruta).localeCompare(String(b.ruta),'es',{numeric:true}));
   $('#rgRes').innerHTML='<thead><tr><th>Ruta</th><th class="n">Días</th><th class="n">Pers. prom.</th><th class="n">Clien.</th><th class="n">Atend.</th><th class="n">Pend.</th><th class="n">Modul.</th><th class="n">Avance</th><th class="n">HL Prog.</th><th class="n">HL Entr.</th><th class="n">HL Rech.</th><th class="n">HL Pend.</th><th class="n">HL / pers.</th></tr></thead><tbody>'+
-    (res.length?res.map(o=>`<tr class="row${o.de?' de':''}"><td><b>${esc(o.ruta)}</b>${o.de?' <span class="tag de">DOS ESPARTANOS</span>':''}</td><td class="n">${o.dias}</td><td class="n"><b>${fmt(o.persProm,1)}</b></td><td class="n">${o.cli}</td><td class="n">${o.at}</td><td class="n">${o.pen}</td><td class="n">${o.mod}</td><td class="n"><b>${fmt(o.avance,1)}%</b></td><td class="n">${fmt(o.hlP,2)}</td><td class="n hl">${fmt(o.hlE,2)}</td><td class="n">${fmt(o.hlR,2)}</td><td class="n" style="color:#be185d;font-weight:800">${fmt(o.hlPen,2)}</td><td class="n">${o.pers?fmt(o.hlE/o.pers,2):'—'}</td></tr>`).join('')
+    (res.length?res.map(o=>`<tr class="row${o.de?' de':''}"><td><b>${esc(o.ruta)}</b>${o.de?' <span class="tag de">DOS ESPARTANOS</span>':''}</td><td class="n">${o.dias}</td><td class="n"><b>${fmt(o.persProm,1)}</b></td><td class="n">${o.cli}</td><td class="n">${o.at}</td><td class="n">${o.pen}</td><td class="n">${o.mod}</td><td class="n"><b>${fmt(o.avance,1)}%</b></td><td class="n">${fmt(o.hlP,2)}</td><td class="n hl">${fmt(o.hlE,2)}</td><td class="n" style="color:#c62828;font-weight:700">${fmt(o.hlR,2)}</td><td class="n" style="color:#be185d;font-weight:800">${fmt(o.hlPen,2)}</td><td class="n">${o.pers?fmt(o.hlE/o.pers,2):'—'}</td></tr>`).join('')
       :'<tr><td colspan="13" class="mut" style="padding:16px;text-align:center">Sin datos en el periodo.</td></tr>')+'</tbody>';
 }
 $('#rgTbl').onchange=e=>{
