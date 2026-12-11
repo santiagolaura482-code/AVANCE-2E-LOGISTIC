@@ -475,7 +475,7 @@ const num=v=>{if(v==null||v==='')return 0;if(typeof v==='number')return v;const 
 let LINES=[],VIEW='ruta',SORT={k:'hl',d:-1},OPEN=new Set(),FILE='';
 
 // ---------- Operadores ----------
-const CFG_DEF={de:'DOS ESPARTANOS OPERADOR LOGISTICO E.I.R.L.',rutas:['BK3675','BK3676','BK3677','BK3678','BK3679'],otro:'OTRAS RUTAS'};
+const CFG_DEF={de:'DOS ESPARTANOS OPERADOR LOGISTICO E.I.R.L.',rutas:['BK3675','BK3676','BK3677','BK3678','BK3679','BK3680'],otro:'OTRAS RUTAS'};
 const CFG=CFG_DEF;
 const opDe=ruta=>CFG.rutas.map(r=>r.toUpperCase()).includes(String(ruta).toUpperCase())?CFG.de:CFG.otro;
 const esDE=op=>op===CFG.de;
