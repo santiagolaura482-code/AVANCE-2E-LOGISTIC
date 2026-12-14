@@ -340,7 +340,7 @@ body.veedor .ckdIn{pointer-events:none;background:#f3f5f9}
     <input type="file" id="maeFile" accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.ms-excel.sheet.macroEnabled.12,.xlsx,.xls,.xlsm,text/csv,text/comma-separated-values,application/csv,text/plain,.csv" multiple class="hide">
     <div class="avbtn">
       <button class="btn btn-p" id="beesBtn" style="background:#1e8e3e">🔄 Actualizar desde BEES</button>
-      <select id="beesAuto" title="Actualización automática desde BEES" style="padding:7px;border:1px solid var(--line);border-radius:8px;font-weight:600"><option value="0">Auto: apagado</option><option value="5">Auto: cada 5 min</option><option value="10">Auto: cada 10 min</option><option value="15" selected>Auto: cada 15 min</option><option value="30">Auto: cada 30 min</option><option value="60">Auto: cada 60 min</option></select>
+      <select id="beesAuto" title="Actualización automática desde BEES" style="padding:7px;border:1px solid var(--line);border-radius:8px;font-weight:600"><option value="0">Auto: apagado</option><option value="2.5">Auto: cada 2 min 30 s</option><option value="5">Auto: cada 5 min</option><option value="10">Auto: cada 10 min</option><option value="15" selected>Auto: cada 15 min</option><option value="30">Auto: cada 30 min</option><option value="60">Auto: cada 60 min</option></select>
       <button class="btn btn-p" id="avLoad" title="Cargar los 2 CSV routes-data (BK36 y BK82) a mano">⟳ Cargar CSV</button>
       <button class="btn btn-l hide" id="avExp">⬇ Excel</button>
       <div id="beesMini" class="mut" style="font-size:11px;line-height:1.3"></div>
@@ -499,6 +499,8 @@ body.veedor .ckdIn{pointer-events:none;background:#f3f5f9}
     <span style="flex:1"></span>
     <button class="btn btn-l hide" id="mzShow" style="background:#fff">Mostrar ocultos</button>
     <button class="btn btn-p" id="mzUpd" style="background:#1e8e3e">🔄 Actualizar</button>
+    <select id="mzAuto" class="soloEditor" title="Actualización automática desde BEES (es la misma de Avance de atenciones)" style="font-weight:600"><option value="0">Auto: apagado</option><option value="2.5">Auto: cada 2 min 30 s</option><option value="5">Auto: cada 5 min</option><option value="10">Auto: cada 10 min</option><option value="15">Auto: cada 15 min</option><option value="30">Auto: cada 30 min</option><option value="60">Auto: cada 60 min</option></select>
+    <span class="mut" id="mzNext" style="font-size:12px;min-width:92px"></span>
     <button class="btn btn-l" id="mzFull" style="background:#fff" title="Pantalla completa">⛶</button>
     <button class="btn btn-p" id="mzClose" style="background:#c62828">✕ Cerrar</button>
   </div>
@@ -990,11 +992,18 @@ function mzMapa(el,o){
   const sig=pts.length+'|'+o.key;
   setTimeout(()=>{m.map.invalidateSize();if(m.fit!==sig){m.map.fitBounds(L.latLngBounds(pts.map(p=>[p.lat,p.lon])).pad(.12));m.fit=sig}},50);
 }
-function mzAbrir(){MZ.open=true;$('#mzM').classList.remove('hide');document.body.style.overflow='hidden';mzRender()}
+function mzAbrir(){MZ.open=true;$('#mzAuto').value=$('#beesAuto').value;mzNextTxt();$('#mzM').classList.remove('hide');document.body.style.overflow='hidden';mzRender()}
 function mzCerrar(){MZ.open=false;$('#mzM').classList.add('hide');document.body.style.overflow='';if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   MZ.maps.forEach(m=>m.map.remove());MZ.maps.clear();$('#mzGrid').innerHTML=''}
 $('#mzBtn').onclick=()=>{if(!AV.rows.length){toast('Primero actualiza desde BEES o carga los CSV');return}mzAbrir()};
 $('#mzClose').onclick=mzCerrar;
+$('#mzAuto').onchange=()=>{$('#beesAuto').value=$('#mzAuto').value;programarAuto();mzNextTxt();
+  toast(+$('#mzAuto').value?'⏱ Actualización automática '+$('#mzAuto').selectedOptions[0].text.replace('Auto: ',''):'⏱ Actualización automática apagada')};
+function mzNextTxt(){const el=$('#mzNext');if(!el)return;const n=window.__beesNext;
+  if(window.CLOUD&&CLOUD.veedor){el.textContent='🟢 en vivo';return}
+  if(!+$('#beesAuto').value||!n){el.textContent='Auto apagado';return}
+  const sg=Math.max(0,Math.round((n-Date.now())/1000));el.textContent=`próxima en ${Math.floor(sg/60)}:${String(sg%60).padStart(2,'0')}`}
+setInterval(()=>{if(MZ.open)mzNextTxt()},1000);
 $('#mzOp').onchange=()=>{MZ.off.clear();mzRender()};
 $('#mzCol').onchange=()=>{mzRender();setTimeout(()=>MZ.maps.forEach(m=>{m.map.invalidateSize();m.fit=''}),80);setTimeout(mzRender,120)};
 $('#mzShow').onclick=()=>{MZ.off.clear();mzRender()};
@@ -1729,8 +1738,11 @@ function pedirBees(){
 function programarAuto(){
   clearInterval(beesTimer);const m=+$('#beesAuto').value;
   try{localStorage.setItem(AUTO_KEY,String(m))}catch(e){}
-  if(m>0)beesTimer=setInterval(()=>{if(!pedirBees()&&!beesVivo())estadoBees('⚠ La pestaña de BEES está cerrada. Toca <b>🔄 Actualizar desde BEES</b> para reconectar.','err')},m*60000);
+  window.__beesNext=m>0?Date.now()+m*60000:0;
+  if(m>0)beesTimer=setInterval(()=>{window.__beesNext=Date.now()+m*60000;if(!pedirBees()&&!beesVivo())estadoBees('⚠ La pestaña de BEES está cerrada. Toca <b>🔄 Actualizar desde BEES</b> para reconectar.','err')},m*60000);
+  const mz=document.getElementById('mzAuto');if(mz&&mz.value!==$('#beesAuto').value)mz.value=$('#beesAuto').value;
 }
+const minTxt=m=>m===2.5?'2 min 30 s':m+' min';
 $('#beesBm').href=BM_HREF;
 $('#beesBm').onclick=e=>{e.preventDefault();toast('Arrastra este botón a tu barra de favoritos (no hagas clic aquí)')};
 $('#beesBtn').onclick=()=>{ if(!pedirBees()){ $('#beesM').classList.remove('hide'); abrirBees(); } };
@@ -1761,7 +1773,7 @@ window.addEventListener('message',async e=>{
   beesUlt=new Date();
   const res=files.map(f=>`${f.dc}: ${f.text.split('\n').filter(l=>l.trim()).length-1} clientes`).join(' · ');
   const m=+$('#beesAuto').value;
-  estadoBees(`✔ Actualizado desde BEES ${beesUlt.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})} — ${res}${m?` · próxima en ${m} min`:''}`,'ok');
+  estadoBees(`✔ Actualizado desde BEES ${beesUlt.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})} — ${res}${m?` · próxima en ${minTxt(m)}`:''}`,'ok');
   toast('✔ Avance actualizado desde BEES · '+res);
   setTimeout(()=>$('#beesM').classList.add('hide'),1500);
 });
