@@ -112,9 +112,13 @@ tr.row.de td:first-child{border-left:4px solid #7a1f1f}
 .mzt .mzmap{position:absolute;inset:0}
 .mzt .mzh{position:absolute;left:0;right:0;top:0;z-index:500;display:flex;gap:8px;align-items:flex-start;padding:8px 10px;background:linear-gradient(rgba(20,25,40,.85),rgba(20,25,40,.55) 70%,transparent);color:#fff;pointer-events:none}
 .mzt .mzh .rt{font-size:17px;font-weight:800;line-height:1.1}.mzt .mzh .sb{font-size:11px;opacity:.85}
-.mzt .mzh .pc{margin-left:auto;margin-right:30px;font-size:26px;font-weight:800;line-height:1}
+.mzt .mzh .pc{margin-left:auto;margin-right:30px;display:flex;gap:12px;text-align:right}
+.mzt .mzh .pc div{font-size:26px;font-weight:800;line-height:1}.mzt .mzh .pc small{display:block;font-size:10px;font-weight:700;opacity:.85;letter-spacing:.3px;margin-bottom:2px}
+.mzt .vbar{flex-basis:100%;height:7px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden;position:relative}.mzt .vbar i{position:absolute;left:0;top:0;bottom:0;background:#4fc3f7}.mzt .vbar b{position:absolute;top:0;bottom:0;background:#ff8a80}
+.mzt .lb{flex-basis:100%;display:flex;justify-content:space-between;font-size:10px;opacity:.85;margin-bottom:-7px}
+.mzt .mzf{row-gap:5px}
 .mzt .mzh .rt{pointer-events:auto;cursor:pointer}
-.mzt .mzo{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:6px;padding:2px 8px;font:600 11px sans-serif;cursor:pointer}
+.mzt .mzo{position:absolute;top:58px;right:8px;z-index:600;background:rgba(20,25,40,.6);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:6px;padding:2px 8px;font:600 11px sans-serif;cursor:pointer}
 .mzt .mzx{position:absolute;top:6px;right:8px;z-index:600;background:rgba(0,0,0,.35);color:#fff;border:0;border-radius:50%;width:26px;height:26px;font-size:16px;cursor:pointer;line-height:26px;padding:0}
 .mzt .mzf{position:absolute;left:0;right:0;bottom:0;z-index:500;padding:6px 10px;background:linear-gradient(transparent,rgba(20,25,40,.85) 40%);color:#fff;font-size:11px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .mzt .mzf .stk{flex-basis:100%;height:7px;margin:0}
@@ -964,12 +968,12 @@ function mzRender(){
   vis.forEach((o,i)=>{
     let el=grid.querySelector(`.mzt[data-k="${CSS.escape(o.key)}"]`);
     if(!el){el=document.createElement('div');el.className='mzt';el.dataset.k=o.key;
-      el.innerHTML='<div class="mzmap"></div><div class="mzh"></div><button class="mzx" title="Ocultar este cuadro">✕</button><button class="mzv">Ver ruta</button><div class="mzf"></div>'}
+      el.innerHTML='<div class="mzmap"></div><div class="mzh"></div><button class="mzx" title="Ocultar este cuadro">✕</button><button class="mzo" title="Abrir el mapa grande de esta ruta">🗺 Ampliar</button><button class="mzv">Ver ruta</button><div class="mzf"></div>'}
     if(grid.children[i]!==el)grid.insertBefore(el,grid.children[i]||null);
     el.classList.toggle('de',o.de);
-    const col=o.avance>=90?'#7ee2a8':o.avance>=60?'#ffd166':'#ff8a80';
-    el.querySelector('.mzh').innerHTML=`<div><div class="rt">${esc(o.lbl)}${o.de?' <span class="tag de" style="font-size:10px">DOS ESPARTANOS</span>':''}</div><div class="sb">${esc(o.placasS)} · Transp. ${esc(o.toursS)} · ${esc(o.condsS)}</div></div><div class="pc" style="color:${col}">${fmt(o.avance,0)}%</div>`;
-    el.querySelector('.mzf').innerHTML=`${stack(o)}<span>✔ ${o.at+o.par} atendidos</span><span>⏳ ${o.pen+o.cur} pend.</span>${o.rep+o.mod?`<span style="color:#ffb4a8">↺ ${o.rep} reprog. · ${o.mod} modul.</span>`:''}<span>HL ${fmt(o.hlE,1)}/${fmt(o.hlP,1)}</span>${o.hlR?`<span style="color:#ffb4a8">rech. ${fmt(o.hlR,2)}</span>`:''}<span style="margin-left:auto">últ. ${hora(o.ult)||'—'}</span><button class="mzo" title="Abrir el mapa grande de esta ruta">🗺 Ampliar</button>`;
+    const colOf=v=>v>=90?'#7ee2a8':v>=60?'#ffd166':'#ff8a80',col=colOf(o.avance),vav=o.hlP?o.hlE/o.hlP*100:0,vre=o.hlP?o.hlR/o.hlP*100:0;
+    el.querySelector('.mzh').innerHTML=`<div><div class="rt">${esc(o.lbl)}${o.de?' <span class="tag de" style="font-size:10px">DOS ESPARTANOS</span>':''}</div><div class="sb">${esc(o.placasS)} · Transp. ${esc(o.toursS)} · ${esc(o.condsS)}</div></div><div class="pc"><div style="color:${col}"><small>CLIENTES</small>${fmt(o.avance,0)}%</div><div style="color:${colOf(vav)}"><small>VOLUMEN</small>${fmt(vav,0)}%</div></div>`;
+    el.querySelector('.mzf').innerHTML=`<div class="lb"><span>Clientes ${o.cerr}/${o.tot}</span></div>${stack(o)}<div class="lb"><span>Volumen HL ${fmt(o.hlE,1)} / ${fmt(o.hlP,1)}${o.hlR?` · rech. ${fmt(o.hlR,2)}`:''}</span><span>${fmt(vav,1)}%</span></div><div class="vbar" title="HL entregado ${fmt(o.hlE,2)} de ${fmt(o.hlP,2)} programado · rechazado ${fmt(o.hlR,2)}"><i style="width:${Math.min(vav,100)}%"></i><b style="left:${Math.min(vav,100)}%;width:${Math.min(vre,100-Math.min(vav,100))}%"></b></div><span>✔ ${o.at+o.par} atendidos</span><span>⏳ ${o.pen+o.cur} pend.</span>${o.rep+o.mod?`<span style="color:#ffb4a8">↺ ${o.rep} reprog. · ${o.mod} modul.</span>`:''}<span>HL pend. ${fmt(o.hlPen,1)}</span><span style="margin-left:auto">últ. ${hora(o.ult)||'—'}</span>`;
     mzMapa(el,o);
   });
 }
