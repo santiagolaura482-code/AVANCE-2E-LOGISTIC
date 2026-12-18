@@ -558,7 +558,7 @@ body.veedor .ckdIn{pointer-events:none;background:#f3f5f9}
      <label>🔹 Auxiliar 3</label><input class="amr" data-k="AUX3" list="asNomDL" placeholder="—">
    </div>
    <div style="margin-top:14px;padding:10px 12px;border:1px dashed #1f4e79;border-radius:10px;background:#f6f9fd">
-     <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b>👔 Personal administrativo</b><span class="mut" style="font-size:12px">(no va en ruta)</span><span style="flex:1"></span><button class="btn btn-l" id="amAdmAdd" style="padding:4px 10px;font-size:12px">＋ Agregar</button></div>
+     <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b>👔 Personal administrativo</b><span class="mut" style="font-size:12px">(no va en ruta · puedes agregar varios)</span><span style="flex:1"></span><button class="btn btn-l" id="amAdmAdd" style="padding:4px 10px;font-size:12px">＋ Agregar</button></div>
      <div id="amAdm"></div>
      <div class="mut" style="font-size:11px;margin-top:4px">Ej. Supervisor, Asistente. Quedan como asistentes ese día. Para registrar solo administrativos, deja la ruta vacía.</div>
    </div>
@@ -582,6 +582,11 @@ body.veedor .ckdIn{pointer-events:none;background:#f3f5f9}
     </div>
   </div>
   <div id="cloudOutBox" class="hide" style="margin:8px 0"><button class="btn btn-l" id="cloudOut">Salir (volver a modo veedor)</button></div>
+  <div id="rulesBox" class="hide" style="margin-top:12px;padding:10px 12px;border-radius:10px;border:1px solid var(--line)">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>🔒 Reglas de Firebase:</b> <span id="rulesEst">revisando…</span><span style="flex:1"></span>
+      <button class="btn btn-p" id="rulesCopy2" style="background:#1f4e79">📋 Copiar reglas</button><a class="btn btn-l" id="rulesOpen" target="_blank" rel="noopener">Abrir Firebase ↗</a><button class="btn btn-l" id="rulesTest">↻ Volver a revisar</button></div>
+    <div class="mut" style="font-size:12px;margin-top:6px">Si dice “desactualizadas”: copia las reglas → abre Firebase → Firestore Database → pestaña <b>Reglas</b> → borra todo, pega y toca <b>Publicar</b>. Luego toca ↻.</div>
+  </div>
   <details style="margin-top:12px" id="cloudCfgBox"><summary style="cursor:pointer;font-weight:700">Configuración de Firebase (solo la primera vez)</summary>
     <p class="mut" style="margin:8px 0">Pega aquí el bloque <b>firebaseConfig</b> de tu proyecto y el correo del dueño (editor). Se guarda en este navegador. Para no pedírselo a cada veedor, mándame la configuración y te devuelvo el archivo con todo incluido.</p>
     <textarea id="cloudCfg" placeholder='const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "...", storageBucket: "...", messagingSenderId: "...", appId: "..." };'></textarea>
@@ -2142,7 +2147,8 @@ service cloud.firestore {
     }
     // avisos de cambio de clave (los procesa el editor)
     match /miPin/{id} {
-      allow create, update: if exists(/databases/$(database)/documents/mi/$(id));
+      allow create, update: if exists(/databases/$(database)/documents/mi/$(id))
+        && request.resource.data.keys().hasOnly(['nuevo','dh','at']);
       allow read, delete: if esEditor();
     }
   }
@@ -2163,7 +2169,8 @@ function cloudUI(){
     marca2E(!!CLOUD.veedor||/^#mi(=|$)/.test(location.hash))}
   $('#cloudLogin').classList.toggle('hide',!CLOUD.on||CLOUD.editor);
   $('#cloudOutBox').classList.toggle('hide',!CLOUD.editor);
-  $('#cloudRules').textContent=reglas((c&&c.owner)||$('#cloudOwner').value.trim());
+  $('#cloudRules').textContent=reglas((c&&c.owner)||(CLOUD.editor&&CLOUD.user&&CLOUD.user.email)||$('#cloudOwner').value.trim());
+  $('#rulesBox').classList.toggle('hide',!CLOUD.editor);
   const e=$('#cloudEstado');
   e.innerHTML=!c?'Este navegador no está conectado a la nube: el sistema funciona solo aquí. Abre <b>Configuración de Firebase</b> para conectarlo.'
     :!CLOUD.on?'⏳ Conectando a la nube…'
@@ -2186,12 +2193,21 @@ async function cloudInit(){
     CLOUD.db=firebase.firestore();CLOUD.auth=firebase.auth();
     if(MI_MODO){CLOUD.on=true;CLOUD.veedor=true;$('#cloudBadge')?.classList.add('hide');miArrancar();return}
     CLOUD.auth.onAuthStateChanged(u=>{CLOUD.user=u;CLOUD.editor=!!u&&(!c.owner||u.email.toLowerCase()===c.owner.toLowerCase());CLOUD.veedor=!CLOUD.editor;CLOUD.on=true;cloudUI();
+      if(CLOUD.editor&&!CLOUD.reglasVis){CLOUD.reglasVis=true;setTimeout(()=>reglasProbar(true),1500)}
       if(CLOUD.editor&&!CLOUD.pinSub){CLOUD.pinSub=CLOUD.db.collection('miPin').onSnapshot(q=>miProcesarPin(q),err=>console.warn('miPin',err));CLOUD.unsub.push(CLOUD.pinSub);miPublicar()}});
     CLOUD.unsub.push(CLOUD.db.collection(COL).doc('estado').onSnapshot(s=>cloudAplicar(s.data()),err=>cloudErr(err)));
     CLOUD.unsub.push(CLOUD.db.collection('registros').onSnapshot(q=>cloudRegs(q),err=>cloudErr(err)));
     CLOUD.unsub.push(CLOUD.db.collection('asistencia').onSnapshot(q=>{if(window.asCloudApply)asCloudApply(q)},err=>console.warn(err)));
   }catch(err){cloudErr(err)}
 }
+// ¿las reglas publicadas son las nuevas? se prueba como un visitante sin sesión
+async function reglasProbar(aviso){const el=$('#rulesEst');if(!CLOUD.editor||!window.firebase)return;el.textContent='revisando…';el.style.color='';
+  const c=cloudCfg();$('#rulesOpen').href=`https://console.firebase.google.com/project/${c.config.projectId}/firestore/rules`;
+  try{const a2=firebase.apps.find(a=>a.name==='prueba')||firebase.initializeApp(c.config,'prueba');const db2=a2.firestore();let ok;
+    try{await db2.collection('asistencia').doc('_maestro').get();ok=false}catch(e){ok=/permission/i.test((e.code||'')+e.message)}
+    el.innerHTML=ok?'✅ actualizadas':'⚠ <b>desactualizadas</b>: el personal no podrá cambiar su clave y cualquiera podría leer la asistencia.';el.style.color=ok?'#1e8e3e':'#c62828';
+    if(!ok&&aviso)toast('⚠ Faltan publicar las reglas nuevas de Firebase: abre ☁ Nube');CLOUD.reglasOk=ok}
+  catch(e){el.textContent='no se pudo revisar ('+e.message+')'}}
 function cloudErr(err){console.error(err);CLOUD.on=true;const b=$('#cloudBadge');b.classList.remove('hide');b.className='cbadge off';b.textContent='⚠ Nube sin conexión';
   $('#cloudEstado').innerHTML='⚠ No se pudo conectar a la nube: '+esc(err.message||err)+'<br>Revisa la configuración, las reglas de Firestore y tu internet.'}
 // --- recibir (veedores y otras computadoras del editor) ---
@@ -2253,6 +2269,8 @@ window.cloudRegsSync=()=>{if(!puedePub())return;
 // --- panel ---
 $('#cloudBtn').onclick=()=>{const c=cloudCfg();if(c){$('#cloudOwner').value=c.owner||'';$('#cloudMail').value=$('#cloudMail').value||c.owner||''}
   $('#cloudCfgBox').open=!c;const emb=!!(CLOUD_EMB&&CLOUD_EMB.config);$('#cloudCfg').style.display=emb?'none':'';$('#cloudSaveCfg').style.display=emb?'none':'';$('#cloudOff').style.display=emb?'none':'';cloudUI();$('#cloudM').classList.remove('hide')};
+$('#rulesCopy2').onclick=()=>copiar($('#cloudRules').textContent,'📋 Reglas copiadas: pégalas en Firebase → Firestore → Reglas → Publicar');
+$('#rulesTest').onclick=()=>reglasProbar(false);
 $('#cloudOwner').oninput=()=>$('#cloudRules').textContent=reglas((cloudCfg()||{}).owner||$('#cloudOwner').value.trim());
 $('#cloudClose').onclick=()=>$('#cloudM').classList.add('hide');
 $('#cloudRulesCopy').onclick=()=>copiar($('#cloudRules').textContent,'📋 Reglas copiadas');
@@ -2531,7 +2549,8 @@ const miIdPin=async p=>p.pinH||await miHash(p.dni,MI_PIN0);
 let MI_UNSUB=null;
 function miEscuchar(id){if(MI_UNSUB){MI_UNSUB();MI_UNSUB=null}MI.doc=null;MI.cur=id;miRender();if(!id||!CLOUD.db)return;
   MI_UNSUB=CLOUD.db.collection('mi').doc(id).onSnapshot(s=>{if(MI.cur!==id)return;MI.doc=s.exists?s.data():undefined;
-    if(MI.doc===undefined&&MI.login){$('#miErr').textContent='DNI o clave incorrectos.';MI.login=false;MI.cur=null;try{localStorage.removeItem(MI_SES)}catch(e){}}
+    if(!s.exists){let pd=null;try{pd=JSON.parse(localStorage.getItem(MI_SES+'_p')||'null')}catch(e){}if(pd&&pd.de===id){try{localStorage.setItem(MI_SES,pd.nuevo);localStorage.removeItem(MI_SES+'_p')}catch(e){}MI_TOK=null;history.replaceState(null,'','#mi');MI.pend=false;miEscuchar(pd.nuevo);return}}
+    if(MI.doc===undefined&&MI.login){let pd=null;try{pd=JSON.parse(localStorage.getItem(MI_SES+'_p')||'null')}catch(e){}$('#miErr').textContent=pd&&pd.nuevo===id?'Tu clave nueva aún se está activando. Entra con la anterior (o 123456) y vuelve a intentar en unos minutos.':'DNI o clave incorrectos.';MI.login=false;MI.cur=null;try{localStorage.removeItem(MI_SES)}catch(e){}}
     else if(MI.doc&&MI.login){MI.login=false;try{if(!MI_TOK)localStorage.setItem(MI_SES,id)}catch(e){}}miRender()},()=>{MI.doc=undefined;miRender()})}
 let MI={id:null,mes:hoyLima().slice(0,7),doc:null};
 const miNuevoTok=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);return [...a].map(x=>'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%56]).join('')};
@@ -2561,7 +2580,7 @@ async function miProcesarPin(q){for(const ch of q.docChanges()){if(ch.type==='re
   for(const p of AS.personal){if(String(p.dni||'').replace(/\D/g,'').length<8)continue;const cur=await miIdPin(p);
     const mio=cur===id||p.tok===id||(docId&&docId.nom===tit(p.nom));
     if(mio&&x.dh===await miDh(p.dni)&&/^[0-9a-f]{40}$/.test(x.nuevo||'')){if(id!==cur&&id!==p.tok)col.doc(id).delete().catch(()=>{});
-      if(cur!==x.nuevo){col.doc(cur).delete().catch(()=>{});delete MI_PUB[cur]}p.pinH=x.nuevo;asMaestro();hecho=true;break}}
+      if(cur!==x.nuevo){if(cur!==p.tok)col.doc(cur).delete().catch(()=>{});delete MI_PUB[cur]}p.pinH=x.nuevo;asMaestro();hecho=true;break}}
   CLOUD.db.collection('miPin').doc(id).delete().catch(()=>{});if(hecho)toast('🔑 Un trabajador cambió su clave')}}
 function miFuente(){if(MI_MODO)return MI.cur?MI.doc:null;const p=MI.id&&AS.personal.find(x=>x.id===MI.id);return p?miDatosDe(p):null}
 function miRender(){const src=miFuente();
@@ -2572,7 +2591,8 @@ function miRender(){const src=miFuente();
   else $('#miMsg').textContent=!MI.cur?'Ingresa tu DNI y tu clave.':MI.doc===undefined?(MI_TOK?'Este enlace no es válido o fue dado de baja. Entra con tu DNI y clave.':'DNI o clave incorrectos.'):MI.doc&&MI.doc.baja?'Este acceso ya no está activo.':'⏳ Cargando tu asistencia…';
   if(MI_MODO&&MI.doc===undefined)$('#miForm').classList.remove('hide');
   let ok=!!(src&&!src.baja);$('#miLogin').classList.toggle('hide',ok);$('#miKey').classList.toggle('hide',!MI_MODO);
-  const forzar=MI_MODO&&ok&&src.tmp&&!MI_TOK;/* con su enlace personal entra directo; la clave solo se exige al entrar con DNI */if(forzar||MI.cambiando){$('#miCambio').classList.remove('hide');$('#mcTit').textContent=forzar?'Crea tu clave':'Cambiar clave';
+  let pdC=null;try{pdC=JSON.parse(localStorage.getItem(MI_SES+'_p')||'null')}catch(e){}
+  const forzar=MI_MODO&&ok&&src.tmp&&!MI_TOK&&!(pdC&&pdC.de===MI.cur);/* con su enlace personal entra directo; la clave solo se exige al entrar con DNI */if(forzar||MI.cambiando){$('#miCambio').classList.remove('hide');$('#mcTit').textContent=forzar?'Crea tu clave':'Cambiar clave';
     $('#mcMsg').textContent=forzar?'Estás usando la clave temporal. Por seguridad, crea tu propia clave de 6 dígitos.':'Escribe tu nueva clave de 6 dígitos.';
     $('#mcDni').classList.toggle('hide',!!MI.dni);$('#mcNo').classList.toggle('hide',forzar)}else $('#miCambio').classList.add('hide');
   if(forzar||MI.cambiando)ok=false;
@@ -2610,12 +2630,13 @@ $('#mcOk').onclick=async()=>{const dni=(MI.dni||$('#mcDni').value).replace(/\D/g
   if(!MI.doc||!MI.cur){e.textContent='Vuelve a entrar e inténtalo de nuevo.';return}
   const nuevo=await miHash(dni,a),old=MI.cur;if(nuevo===old){e.textContent='Esa ya es tu clave.';return}
   $('#mcOk').disabled=true;
-  try{const copia={...MI.doc,tmp:false,de:old},refN=CLOUD.db.collection('mi').doc(nuevo);
-    try{await refN.set(copia)}catch(e1){const ya=await refN.get().catch(()=>null);if(!(ya&&ya.exists))throw e1}
-    await CLOUD.db.collection('miPin').doc(old).set({nuevo,dh:await miDh(dni),at:Date.now()});
-    MI.dni=dni;MI.cambiando=false;MI_TOK=null;try{localStorage.setItem(MI_SES,nuevo);localStorage.setItem(MI_SES+'_d',dni)}catch(_){}
-    history.replaceState(null,'','#mi');$('#mcP1').value=$('#mcP2').value='';miEscuchar(nuevo);toast('✔ Tu clave quedó guardada. Úsala la próxima vez que entres.')}
-  catch(err){console.warn('cambio clave',err);e.textContent=/permission|insufficient/i.test(err.message)?'No se pudo guardar la clave (permisos de la nube). Avísale a tu supervisor.':'No se pudo guardar: '+err.message}
+  try{await CLOUD.db.collection('miPin').doc(old).set({nuevo,dh:await miDh(dni),at:Date.now()});
+    let rapido=false;try{await CLOUD.db.collection('mi').doc(nuevo).set({...MI.doc,tmp:false,de:old});rapido=true}catch(_){}
+    MI.dni=dni;MI.cambiando=false;try{localStorage.setItem(MI_SES+'_d',dni);localStorage.setItem(MI_SES+'_p',JSON.stringify({de:old,nuevo}))}catch(_){}
+    $('#mcP1').value=$('#mcP2').value='';
+    if(rapido){MI_TOK=null;try{localStorage.setItem(MI_SES,nuevo)}catch(_){}history.replaceState(null,'','#mi');miEscuchar(nuevo);toast('✔ Tu clave quedó guardada. Úsala la próxima vez que entres.')}
+    else{MI.pend=true;miRender();toast('✔ Clave registrada. Se activa en unos minutos; mientras, sigues viendo tu asistencia.')}}
+  catch(err){console.warn('cambio clave',err);e.textContent=/permission|insufficient/i.test(err.message)?'No se pudo guardar la clave: tu supervisor debe publicar las reglas nuevas en Firebase (☁ Nube → Reglas).':'No se pudo guardar: '+err.message}
   finally{$('#mcOk').disabled=false}};
 $('#mcP2').addEventListener('keydown',ev=>{if(ev.key==='Enter')$('#mcOk').click()});
 if(MI_MODO){document.body.classList.add('solo-mi');AS.dias={};AS.personal=[];marca2E(true,'2E LOGISTIC','Mi asistencia');setTimeout(()=>{document.querySelector('.nav button[data-s="MI"]').click();miRender()},0)}
@@ -2624,13 +2645,17 @@ const amAdmFila=(nom='',pu='')=>{const d=document.createElement('div');d.classNa
   d.innerHTML=`<input class="amn" list="asNomDL" placeholder="Nombre" value="${esc(nom)}" style="padding:7px"><select class="amp" style="padding:7px">${AS.adm.map(c=>`<option${c===pu?' selected':''}>${esc(c)}</option>`).join('')}<option value="__otro">Otro puesto…</option></select><button class="btn btn-l amx" title="Quitar" style="padding:4px;color:#c62828">✕</button>`;
   $('#amAdm').appendChild(d);return d};
 function amAdmCargar(){const f=$('#amFecha').value,d=AS.dias[f]||{};$('#amAdm').innerHTML='';
-  Object.entries(d).filter(([,v])=>v.rol==='ADM'&&(v.e==='P'||v.e==='T')).forEach(([id,v])=>amAdmFila(tit(asNom(id)),v.pa||''))}
-$('#amAdmAdd').onclick=()=>{amAdmFila().querySelector('.amn').focus()};
-$('#amAdm').addEventListener('click',e=>{const x=e.target.closest('.amx');if(x)x.closest('.amadm').remove()});
+  Object.entries(d).filter(([,v])=>v.rol==='ADM'&&(v.e==='P'||v.e==='T')).forEach(([id,v])=>amAdmFila(tit(asNom(id)),v.pa||''));amAdmVacia()}
+/* siempre una fila vacía al final para agregar otro administrativo */
+function amAdmVacia(){const fs=[...document.querySelectorAll('#amAdm .amadm')];if(!fs.length||fs[fs.length-1].querySelector('.amn').value.trim())amAdmFila();
+  document.querySelectorAll('#amAdm .amadm').forEach((r,i,a)=>{r.querySelector('.amx').style.visibility=(i===a.length-1&&!r.querySelector('.amn').value.trim())?'hidden':''})}
+$('#amAdmAdd').onclick=()=>{amAdmVacia();const fs=document.querySelectorAll('#amAdm .amadm');fs[fs.length-1].querySelector('.amn').focus()};
+$('#amAdm').addEventListener('input',e=>{if(e.target.closest('.amn'))amAdmVacia()});
+$('#amAdm').addEventListener('click',e=>{const x=e.target.closest('.amx');if(x){x.closest('.amadm').remove();amAdmVacia()}});
 $('#amAdm').addEventListener('change',e=>{const sel=e.target.closest('.amp');if(!sel||sel.value!=='__otro')return;const n=(prompt('Nombre del puesto administrativo (ej. JEFE DE OPERACIONES):')||'').trim().toUpperCase();
   if(!n){sel.selectedIndex=0;return}if(!AS.adm.includes(n))AS.adm.push(n);if(!AS.cargos.includes(n))AS.cargos.push(n);asMaestro();
   document.querySelectorAll('#amAdm .amp').forEach(s2=>{const v=s2===sel?n:s2.value;s2.innerHTML=AS.adm.map(c=>`<option${c===v?' selected':''}>${esc(c)}</option>`).join('')+'<option value="__otro">Otro puesto…</option>'})});
-function amAdmGuardar(f){const filas=[...document.querySelectorAll('#amAdm .amadm')].map(r=>({nom:r.querySelector('.amn').value.trim(),pu:r.querySelector('.amp').value})).filter(x=>x.nom&&x.pu!=='__otro');
+function amAdmGuardar(f){const filas=[...document.querySelectorAll('#amAdm .amadm')].map(r=>({nom:r.querySelector('.amn').value.trim(),pu:r.querySelector('.amp').value})).filter(x=>x.nom&&x.pu!=='__otro').filter((x,i,a)=>a.findIndex(y=>asN(y.nom)===asN(x.nom))===i);
   const d=asDia(f);let nuevos=0;
   for(const [id,v] of Object.entries(d))if(v.rol==='ADM'){delete v.rol;delete v.pa;if(v.e==='P'||v.e==='T'){delete v.e;delete v.h}if(!v.e&&!v.o&&!v.r)delete d[id]}
   for(const x of filas){let p=asBuscar(x.nom);
