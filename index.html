@@ -396,7 +396,7 @@ body.veedor .ckdIn{pointer-events:none;background:#f3f5f9}
       <div class="kpi"><div class="l">HL entregado</div><div class="v" id="aHL">0</div><div class="s" id="aHLS"></div></div>
     </div>
     <div class="legend" id="avLeg"></div>
-    <details class="card" id="avEmpCard" open style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:800;font-size:15px">🏢 Avance de todas las empresas <span class="mut" id="avEmpSub" style="font-weight:400;font-size:12px"></span></summary><div class="empg" id="avEmp"></div><div class="mut" style="font-size:12px;margin:0 0 6px">Ranking de rutas por avance (toca una ruta para ver su mapa) · <span style="color:#7b1e2b;font-weight:700">■ Dos Espartanos</span> · <span style="color:#1f4e79;font-weight:700">■ Demás empresas</span></div><div class="rk" id="avRank"></div></details>
+    <details class="card" id="avEmpCard" open style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:800;font-size:15px">🏢 Avance de todas las empresas <span class="mut" id="avEmpSub" style="font-weight:400;font-size:12px"></span></summary><div class="empg" id="avEmp"></div></details>
     <div class="avtabs">
       <div class="avtab on" data-v="ruta">Por Ruta</div>
       <div class="avtab" data-v="tour">Por Transporte</div>
@@ -1085,7 +1085,8 @@ function avEmpresas(todos){
   const T=met(todos);
   $('#avEmpSub').textContent=`· ${gs.length} grupo(s) · total ${fmt(T.avance,1)}% (${T.cerr} de ${T.tot} clientes)`;
   $('#avEmp').innerHTML=gs.map(o=>`<div class="empt${o.de?' de':''}"><div class="n1">${esc(o.emp)}</div><div class="v">${fmt(o.avance,1)}%</div>${stack(o)}<div class="s" style="margin-top:4px">${o.cerr} de ${o.tot} clientes · ${o.rutas.size} ruta(s)<br>HL ${fmt(o.hlE,2)} de ${fmt(o.hlP,2)} · rech. <b style="color:#c62828">${fmt(o.hlR,2)}</b> · pend. ${fmt(o.hlPen,2)}</div></div>`).join('')+
-    (ge.has(OT_LBL)?`<div class="mut" style="grid-column:1/-1;font-size:11px">"Otras empresas" agrupa las rutas que no son de Dos Espartanos. Con la cuenta de VecFleet que ve todas las flotas, al actualizar el Checklist cada placa toma el nombre de su empresa y aquí se separan solas.</div>`:'');
+    '';
+  if(!document.getElementById('avRank'))return;
   const rk=avAgrupar(todos,'ruta').sort((a,b)=>b.avance-a.avance||b.hlE-a.hlE);
   $('#avRank').innerHTML=rk.map((o,i)=>{const e=o.de?DE_LBL:empDe(false,o.items[0].placa);
     return `<div class="rkr${o.de?' de':''}" data-rk="${esc(o.key)}" title="${esc(e)} · ${o.cerr} de ${o.tot} clientes · HL ${fmt(o.hlE,2)}/${fmt(o.hlP,2)}"><span class="pos">${i+1}</span><span class="nm">${esc(o.lbl)}</span><span class="bg"><i style="width:${Math.max(o.avance,1)}%"></i></span><span class="pc">${fmt(o.avance,0)}%</span></div>`}).join('');
