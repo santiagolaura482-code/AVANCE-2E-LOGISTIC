@@ -2142,8 +2142,8 @@ service cloud.firestore {
     }
     // avisos de cambio de clave (los procesa el editor)
     match /miPin/{id} {
-      allow create: if exists(/databases/$(database)/documents/mi/$(id));
-      allow read, update, delete: if esEditor();
+      allow create, update: if exists(/databases/$(database)/documents/mi/$(id));
+      allow read, delete: if esEditor();
     }
   }
 }`;
@@ -2557,8 +2557,10 @@ function miPublicar(){clearTimeout(window.__miT);window.__miT=setTimeout(()=>{if
     if(cambio){AS.mAt=Date.now();try{localStorage.setItem(AS_KEY,JSON.stringify(AS))}catch(e){}CLOUD.db.collection('asistencia').doc('_maestro').set({personal:AS.personal,cargos:AS.cargos,at:AS.mAt,ses:CLOUD.ses}).catch(()=>{})}})()},2500)}
 // el editor recibe los cambios de clave que hace cada trabajador y los aplica
 async function miProcesarPin(q){for(const ch of q.docChanges()){if(ch.type==='removed')continue;const id=ch.doc.id,x=ch.doc.data()||{},col=CLOUD.db.collection('mi');let hecho=false;
+  let docId=null;try{const g=await CLOUD.db.collection('mi').doc(id).get();docId=g.exists?g.data():null}catch(e){}
   for(const p of AS.personal){if(String(p.dni||'').replace(/\D/g,'').length<8)continue;const cur=await miIdPin(p);
-    if((cur===id||p.tok===id)&&x.dh===await miDh(p.dni)&&/^[0-9a-f]{40}$/.test(x.nuevo||'')){
+    const mio=cur===id||p.tok===id||(docId&&docId.nom===tit(p.nom));
+    if(mio&&x.dh===await miDh(p.dni)&&/^[0-9a-f]{40}$/.test(x.nuevo||'')){if(id!==cur&&id!==p.tok)col.doc(id).delete().catch(()=>{});
       if(cur!==x.nuevo){col.doc(cur).delete().catch(()=>{});delete MI_PUB[cur]}p.pinH=x.nuevo;asMaestro();hecho=true;break}}
   CLOUD.db.collection('miPin').doc(id).delete().catch(()=>{});if(hecho)toast('🔑 Un trabajador cambió su clave')}}
 function miFuente(){if(MI_MODO)return MI.cur?MI.doc:null;const p=MI.id&&AS.personal.find(x=>x.id===MI.id);return p?miDatosDe(p):null}
@@ -2608,12 +2610,12 @@ $('#mcOk').onclick=async()=>{const dni=(MI.dni||$('#mcDni').value).replace(/\D/g
   if(!MI.doc||!MI.cur){e.textContent='Vuelve a entrar e inténtalo de nuevo.';return}
   const nuevo=await miHash(dni,a),old=MI.cur;if(nuevo===old){e.textContent='Esa ya es tu clave.';return}
   $('#mcOk').disabled=true;
-  try{const copia={...MI.doc,tmp:false,de:old};
-    await CLOUD.db.collection('mi').doc(nuevo).set(copia);
+  try{const copia={...MI.doc,tmp:false,de:old},refN=CLOUD.db.collection('mi').doc(nuevo);
+    try{await refN.set(copia)}catch(e1){const ya=await refN.get().catch(()=>null);if(!(ya&&ya.exists))throw e1}
     await CLOUD.db.collection('miPin').doc(old).set({nuevo,dh:await miDh(dni),at:Date.now()});
     MI.dni=dni;MI.cambiando=false;MI_TOK=null;try{localStorage.setItem(MI_SES,nuevo);localStorage.setItem(MI_SES+'_d',dni)}catch(_){}
     history.replaceState(null,'','#mi');$('#mcP1').value=$('#mcP2').value='';miEscuchar(nuevo);toast('✔ Tu clave quedó guardada. Úsala la próxima vez que entres.')}
-  catch(err){e.textContent=/permission/i.test(err.message)?'No se pudo guardar (DNI incorrecto o permisos). Pide ayuda a tu supervisor.':'No se pudo guardar: '+err.message}
+  catch(err){console.warn('cambio clave',err);e.textContent=/permission|insufficient/i.test(err.message)?'No se pudo guardar la clave (permisos de la nube). Avísale a tu supervisor.':'No se pudo guardar: '+err.message}
   finally{$('#mcOk').disabled=false}};
 $('#mcP2').addEventListener('keydown',ev=>{if(ev.key==='Enter')$('#mcOk').click()});
 if(MI_MODO){document.body.classList.add('solo-mi');AS.dias={};AS.personal=[];marca2E(true,'2E LOGISTIC','Mi asistencia');setTimeout(()=>{document.querySelector('.nav button[data-s="MI"]').click();miRender()},0)}
