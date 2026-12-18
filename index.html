@@ -2472,9 +2472,9 @@ window.addEventListener('message',e=>{if(e.origin!==VF_ORIGIN||!e.data)return;
 // =====================================================================
 const AS_KEY='ce_asis_v1';
 const AS_EST={P:['Presente','#1e8e3e'],T:['Tardanza','#b8860b'],F:['Falta','#c62828'],D:['Descanso','#607d8b'],L:['Licencia','#6a1b9a']};
-let AS={personal:[],cargos:['CHOFER REPARTO','CHOFER AUXILIAR','REPARTO LIQUIDADOR','AUXILIAR REPARTO','SUPERVISOR','ASISTENTE'],adm:['SUPERVISOR','ASISTENTE'],dias:{},mAt:0};
+let AS={personal:[],cargos:['CHOFER REPARTO','CHOFER AUXILIAR','REPARTO LIQUIDADOR','AUXILIAR REPARTO','SUPERVISOR','ASISTENTE','COORDINADOR'],adm:['SUPERVISOR','ASISTENTE','COORDINADOR'],dias:{},mAt:0};
 try{AS=Object.assign(AS,JSON.parse(localStorage.getItem(AS_KEY)||'{}'))}catch(e){}
-AS.adm=AS.adm||['SUPERVISOR','ASISTENTE'];AS.adm.forEach(c=>{if(!AS.cargos.includes(c))AS.cargos.push(c)});
+AS.adm=AS.adm||[];['SUPERVISOR','ASISTENTE','COORDINADOR'].forEach(c=>{if(!AS.adm.includes(c))AS.adm.push(c)});AS.adm.forEach(c=>{if(!AS.cargos.includes(c))AS.cargos.push(c)});
 const asRO=()=>!!(window.CLOUD&&CLOUD.veedor);
 const asDia=f=>AS.dias[f]||(AS.dias[f]={});
 const asHora=()=>new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'America/Lima'}).slice(0,5);
@@ -2862,7 +2862,7 @@ $('#asCargosSave').onclick=()=>{const c=uniq($('#asCargos').value.split('\n').ma
 $('#asPersM').addEventListener('click',e=>{if(e.target.id==='asPersM')$('#asPersClose').click()});
 // ---- nube: recibir asistencia (veedores y otras computadoras) ----
 window.asCloudApply=q=>{let ch=false;q.docChanges().forEach(c=>{const id=c.doc.id,x=c.doc.data()||{};if(c.type==='removed'||x.ses===CLOUD.ses)return;
-    if(id==='_maestro'){if((x.at||0)>=(AS.mAt||0)){AS.personal=x.personal||[];AS.cargos=x.cargos||AS.cargos;AS.mAt=x.at||0;ch=true}}
+    if(id==='_maestro'){if((x.at||0)>=(AS.mAt||0)){AS.personal=x.personal||[];AS.cargos=x.cargos||AS.cargos;['SUPERVISOR','ASISTENTE','COORDINADOR'].forEach(c=>{if(!AS.cargos.includes(c))AS.cargos.push(c)});AS.mAt=x.at||0;ch=true}}
     else{AS.dias[id]=x.d||{};AS.plan=AS.plan||{};AS.plan[id]=x.plan||{};AS.conf=AS.conf||{};if(x.conf)AS.conf[id]=x.conf;else delete AS.conf[id];ch=true}});
   if(ch){try{localStorage.setItem(AS_KEY,JSON.stringify(AS))}catch(e){}if(SEC==='AS')asRender();if(SEC==='MI')miRender()}};
 window.asCloudPushAll=()=>{if(!(window.puedePub&&puedePub()))return;const col=CLOUD.db.collection('asistencia');
