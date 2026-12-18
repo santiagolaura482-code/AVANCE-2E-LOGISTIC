@@ -134,6 +134,8 @@ tr.row.de td:first-child{border-left:4px solid #7a1f1f}
 .asman{display:grid;grid-template-columns:150px 1fr;gap:8px 10px;align-items:center}.asman input,.asman select{padding:8px;font-size:14px;min-width:0;width:100%}.asman label{font-weight:700;font-size:13px}
 .mi{max-width:760px;margin:10px auto}
 .mi .login{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;text-align:center}
+#miCambio input{font-size:17px!important;letter-spacing:1px!important}
+#miLogin #miPin{font-size:18px}
 .mi .login input{font-size:22px;text-align:center;width:min(260px,90%);padding:10px;letter-spacing:2px;margin:10px 0}
 .mical{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
 .mical .h{font-size:11px;font-weight:800;text-align:center;color:var(--mut)}
@@ -154,7 +156,7 @@ body.solo-mi header .nav,body.solo-mi #cloudBtn,body.solo-mi #instBtn,body.solo-
 #asTbl input[type=time]{width:96px;padding:5px}
 #asTbl .asr{width:170px;padding:5px}#asTbl .aso{width:100%;min-width:140px;padding:5px}
 #asTbl tr.sin td:first-child{box-shadow:inset 4px 0 0 #c62828}
-.aspers{display:grid;grid-template-columns:1.6fr 110px 1.2fr 90px 44px 70px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.aspers{display:grid;grid-template-columns:1.6fr 110px 1.2fr 90px 44px 44px 70px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .aspers input,.aspers select{padding:6px;min-width:0}
 /* barra de carga compacta */
 .slots{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(300px,1.6fr);gap:8px;margin-bottom:4px}
@@ -484,9 +486,9 @@ body.veedor .ckdIn{pointer-events:none;background:#f3f5f9}
    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><b style="font-size:18px">👥 Personal</b><span class="mut" id="asPersInfo"></span><span style="flex:1"></span><button class="btn btn-p" id="asPersClose" style="background:#c62828">✕ Cerrar</button></div>
    <div class="aspers" style="background:#f6f8fb;border-radius:8px;padding:8px">
      <input id="apNom" placeholder="Apellidos y nombres"><input id="apDni" placeholder="DNI" inputmode="numeric" maxlength="12">
-     <select id="apCargo"></select><input id="apRuta" placeholder="Ruta fija" list="asRutasDL"><button class="btn btn-p" id="apAdd" style="background:#1e8e3e;grid-column:span 2">＋ Agregar</button>
+     <select id="apCargo"></select><input id="apRuta" placeholder="Ruta fija" list="asRutasDL"><button class="btn btn-p" id="apAdd" style="background:#1e8e3e;grid-column:span 3">＋ Agregar</button>
    </div>
-   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0;padding:8px 10px;background:#eef5fc;border-radius:8px"><span style="font-size:13px">🙋 Con 🔗 copias el acceso de cada persona: su <b>enlace personal</b> y, si tiene <b>DNI</b>, su <b>DNI + clave</b> para entrar desde cualquier celular. Solo ve <b>su</b> asistencia.</span><span style="flex:1"></span><button class="btn btn-p" id="miLinkTodos" style="background:#1f4e79">🔗 Copiar enlaces de todos</button></div>
+   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0;padding:8px 10px;background:#eef5fc;border-radius:8px"><span style="font-size:13px">🙋 Con 🔗 copias el acceso de cada persona. Entran con su <b>DNI</b> y la clave temporal <b>123456</b>; al entrar el sistema les pide crear <b>su propia clave</b>. 🔑 en verde = ya la cambió (tócalo para reiniciarla si la olvida).</span><span style="flex:1"></span><button class="btn btn-p" id="miLinkTodos" style="background:#1f4e79">🔗 Copiar enlaces de todos</button></div>
    <div class="mut" style="font-size:12px;margin:6px 0 4px">Puedes pegar varios nombres a la vez (uno por línea) en “Apellidos y nombres”. La ruta fija se pone sola cada día (puedes cambiarla en la asistencia).</div>
    <div id="asPersList"></div>
    <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">Cargos</summary>
@@ -513,10 +515,20 @@ body.veedor .ckdIn{pointer-events:none;background:#f3f5f9}
     <div id="miPick" class="hide" style="margin-top:12px"><div class="mut" style="font-size:13px">Vista previa (solo tú la ves): elige a una persona para ver exactamente lo que verá con su enlace.</div>
       <select id="miSel" style="font-size:16px;padding:8px;margin-top:8px;min-width:260px"></select></div>
   </div>
+  <div class="login hide" id="miCambio" style="margin-bottom:14px">
+    <div style="font-size:34px">🔑</div><h2 style="margin:4px 0" id="mcTit">Crea tu clave</h2>
+    <div class="mut" id="mcMsg">Por seguridad, cambia la clave temporal por una tuya de 6 dígitos.</div>
+    <input id="mcDni" class="hide" inputmode="numeric" maxlength="12" placeholder="Tu DNI"><br>
+    <input id="mcP1" type="password" inputmode="numeric" maxlength="6" placeholder="Nueva clave (6 dígitos)" autocomplete="new-password"><br>
+    <input id="mcP2" type="password" inputmode="numeric" maxlength="6" placeholder="Repite la clave" autocomplete="new-password"><br>
+    <button class="btn btn-p" id="mcOk" style="background:#1e8e3e;font-size:16px;padding:10px 26px;margin-top:6px">Guardar mi clave</button>
+    <button class="btn btn-l hide" id="mcNo" style="margin-top:6px">Cancelar</button>
+    <div id="mcErr" style="color:#c62828;margin-top:8px;font-size:13px"></div>
+  </div>
   <div id="miRes" class="hide">
     <div class="card" style="padding:14px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;overflow:visible">
       <div style="font-size:34px">👷</div><div><div style="font-size:18px;font-weight:800" id="miNom"></div><div class="mut" id="miCargo"></div></div>
-      <span style="flex:1"></span><button class="btn btn-l" id="miSalir">Cambiar</button><button class="btn btn-p hide" id="miLogout" style="background:#c62828">⎋ Cerrar sesión</button>
+      <span style="flex:1"></span><button class="btn btn-l" id="miSalir">Cambiar</button><button class="btn btn-l hide" id="miKey">🔑 Cambiar clave</button><button class="btn btn-p hide" id="miLogout" style="background:#c62828">⎋ Cerrar sesión</button>
     </div>
     <div class="bar" style="justify-content:center;margin:14px 0 6px"><button class="btn btn-l" id="miPrev">◀</button><b id="miMes" style="font-size:17px;min-width:170px;text-align:center"></b><button class="btn btn-l" id="miNext">▶</button></div>
     <div class="kpis" id="miKpis" style="margin:8px 0 12px"></div>
@@ -2119,10 +2131,19 @@ service cloud.firestore {
     // asistencia completa: SOLO el editor
     match /asistencia/{doc=**}      { allow read, write: if esEditor(); }
     // enlace personal: cada trabajador lee SOLO su documento (no se puede listar)
-    match /mi/{tok} {
+    match /mi/{id} {
       allow get: if true;
       allow list: if false;
-      allow write: if esEditor();
+      // el trabajador solo puede copiar SU documento a su nueva clave (sin cambiar datos)
+      allow create: if esEditor() || (request.resource.data.de is string
+        && exists(/databases/$(database)/documents/mi/$(request.resource.data.de))
+        && request.resource.data.diff(get(/databases/$(database)/documents/mi/$(request.resource.data.de)).data).affectedKeys().hasOnly(['tmp','de']));
+      allow update, delete: if esEditor();
+    }
+    // avisos de cambio de clave (los procesa el editor)
+    match /miPin/{id} {
+      allow create: if exists(/databases/$(database)/documents/mi/$(id));
+      allow read, update, delete: if esEditor();
     }
   }
 }`;
@@ -2164,7 +2185,8 @@ async function cloudInit(){
     const app=firebase.apps.length?firebase.app():firebase.initializeApp(c.config);
     CLOUD.db=firebase.firestore();CLOUD.auth=firebase.auth();
     if(MI_MODO){CLOUD.on=true;CLOUD.veedor=true;$('#cloudBadge')?.classList.add('hide');miArrancar();return}
-    CLOUD.auth.onAuthStateChanged(u=>{CLOUD.user=u;CLOUD.editor=!!u&&(!c.owner||u.email.toLowerCase()===c.owner.toLowerCase());CLOUD.veedor=!CLOUD.editor;CLOUD.on=true;cloudUI()});
+    CLOUD.auth.onAuthStateChanged(u=>{CLOUD.user=u;CLOUD.editor=!!u&&(!c.owner||u.email.toLowerCase()===c.owner.toLowerCase());CLOUD.veedor=!CLOUD.editor;CLOUD.on=true;cloudUI();
+      if(CLOUD.editor&&!CLOUD.pinSub){CLOUD.pinSub=CLOUD.db.collection('miPin').onSnapshot(q=>miProcesarPin(q),err=>console.warn('miPin',err));CLOUD.unsub.push(CLOUD.pinSub);miPublicar()}});
     CLOUD.unsub.push(CLOUD.db.collection(COL).doc('estado').onSnapshot(s=>cloudAplicar(s.data()),err=>cloudErr(err)));
     CLOUD.unsub.push(CLOUD.db.collection('registros').onSnapshot(q=>cloudRegs(q),err=>cloudErr(err)));
     CLOUD.unsub.push(CLOUD.db.collection('asistencia').onSnapshot(q=>{if(window.asCloudApply)asCloudApply(q)},err=>console.warn(err)));
@@ -2503,7 +2525,9 @@ let MI_TOK=(location.hash.match(/^#mi=([A-Za-z0-9]{16,})$/)||[])[1]||null;
 const MI_MODO=/^#mi(=|$)/.test(location.hash),MI_SES='ce_mi_ses';
 async function miHash(dni,pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('2E|'+String(dni).replace(/\D/g,'')+'|'+String(pin).replace(/\D/g,'')));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,40)}
 const miPinNuevo=()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return String(a[0]%900000+100000)};
-function miPin(p){if(!p.pin){p.pin=miPinNuevo();asMaestro()}return p.pin}
+const MI_PIN0='123456';   // clave temporal de primer ingreso
+const miDh=async dni=>(await miHash(dni,'0')).slice(0,20)+'d';
+const miIdPin=async p=>p.pinH||await miHash(p.dni,MI_PIN0);
 let MI_UNSUB=null;
 function miEscuchar(id){if(MI_UNSUB){MI_UNSUB();MI_UNSUB=null}MI.doc=null;MI.cur=id;miRender();if(!id||!CLOUD.db)return;
   MI_UNSUB=CLOUD.db.collection('mi').doc(id).onSnapshot(s=>{if(MI.cur!==id)return;MI.doc=s.exists?s.data():undefined;
@@ -2515,7 +2539,7 @@ function miTok(p){if(!p.tok){p.tok=miNuevoTok();asMaestro()}return p.tok}
 const miLink=p=>location.href.split('#')[0]+'#mi='+miTok(p);
 function miMsgDe(p){const dni=String(p.dni||'').replace(/\D/g,''),ok=dni.length>=8;
   return `🙋 *Mi asistencia – 2E LOGISTIC*\nHola ${tit(p.nom).split(' ')[0]}, aquí puedes ver tu asistencia (es personal, no lo compartas):\n${miLink(p)}`+
-    (ok?`\n\nTambién puedes entrar desde cualquier celular en:\n${location.href.split('#')[0]}#mi\nDNI: ${dni}\nClave: ${miPin(p)}`:'')}
+    (ok?`\n\nTambién puedes entrar desde cualquier celular en:\n${location.href.split('#')[0]}#mi\nDNI: ${dni}\nClave: ${p.pinH?'la que tú creaste':MI_PIN0+' (temporal: al entrar te pedirá crear tu propia clave)'}`:'')}
 // solo lo que la persona debe ver: sus días (asistió / falta confirmada / descanso), ruta y puesto
 function miDatosDe(p,desde){const dias={};
   for(const [f,d] of Object.entries(AS.dias)){if(desde&&f<desde)continue;const v=d[p.id];if(!v||!v.e)continue;
@@ -2524,9 +2548,19 @@ function miDatosDe(p,desde){const dias={};
 const MI_PUB={};
 function miPublicar(){clearTimeout(window.__miT);window.__miT=setTimeout(()=>{if(!(window.puedePub&&puedePub()))return;
   const desde=new Date(Date.now()-150*864e5).toISOString().slice(0,10),col=CLOUD.db.collection('mi');
-  (async()=>{for(const p of AS.personal){const o=p.act===false?{nom:tit(p.nom),cargo:p.cargo||'',dias:{},baja:true}:miDatosDe(p,desde),h=JSON.stringify(o);
-    const ids=[];if(p.tok)ids.push(p.tok);if(p.pin&&String(p.dni||'').replace(/\D/g,'').length>=8)ids.push(await miHash(p.dni,p.pin));
-    for(const id of ids){if(MI_PUB[id]===h)continue;col.doc(id).set({...o,at:Date.now()}).then(()=>{MI_PUB[id]=h}).catch(e=>console.warn('mi',e))}}})()},2500)}
+  (async()=>{let cambio=false;for(const p of AS.personal){const dniOk=String(p.dni||'').replace(/\D/g,'').length>=8;
+    // claves aleatorias anteriores: se eliminan (ahora todos inician con la temporal)
+    if(p.pin){if(dniOk&&p.pin!==MI_PIN0)col.doc(await miHash(p.dni,p.pin)).delete().catch(()=>{});delete p.pin;cambio=true}
+    const o=p.act===false?{nom:tit(p.nom),cargo:p.cargo||'',dias:{},baja:true}:{...miDatosDe(p,desde),tmp:!p.pinH},h=JSON.stringify(o);
+    const ids=[];if(p.tok)ids.push(p.tok);if(dniOk)ids.push(await miIdPin(p));
+    for(const id of ids){if(MI_PUB[id]===h)continue;col.doc(id).set({...o,at:Date.now()}).then(()=>{MI_PUB[id]=h}).catch(e=>console.warn('mi',e))}}
+    if(cambio){AS.mAt=Date.now();try{localStorage.setItem(AS_KEY,JSON.stringify(AS))}catch(e){}CLOUD.db.collection('asistencia').doc('_maestro').set({personal:AS.personal,cargos:AS.cargos,at:AS.mAt,ses:CLOUD.ses}).catch(()=>{})}})()},2500)}
+// el editor recibe los cambios de clave que hace cada trabajador y los aplica
+async function miProcesarPin(q){for(const ch of q.docChanges()){if(ch.type==='removed')continue;const id=ch.doc.id,x=ch.doc.data()||{},col=CLOUD.db.collection('mi');let hecho=false;
+  for(const p of AS.personal){if(String(p.dni||'').replace(/\D/g,'').length<8)continue;const cur=await miIdPin(p);
+    if((cur===id||p.tok===id)&&x.dh===await miDh(p.dni)&&/^[0-9a-f]{40}$/.test(x.nuevo||'')){
+      if(cur!==x.nuevo){col.doc(cur).delete().catch(()=>{});delete MI_PUB[cur]}p.pinH=x.nuevo;asMaestro();hecho=true;break}}
+  CLOUD.db.collection('miPin').doc(id).delete().catch(()=>{});if(hecho)toast('🔑 Un trabajador cambió su clave')}}
 function miFuente(){if(MI_MODO)return MI.cur?MI.doc:null;const p=MI.id&&AS.personal.find(x=>x.id===MI.id);return p?miDatosDe(p):null}
 function miRender(){const src=miFuente();
   $('#miForm').classList.toggle('hide',!MI_MODO||!!MI.cur&&MI.doc!==undefined);$('#miLogout').classList.toggle('hide',!MI_MODO);
@@ -2535,7 +2569,12 @@ function miRender(){const src=miFuente();
     $('#miPick').classList.toggle('hide',asRO());$('#miMsg').textContent=asRO()?'Abre el enlace personal que te envió tu supervisor.':'Así ve cada trabajador su asistencia con su enlace personal.'}
   else $('#miMsg').textContent=!MI.cur?'Ingresa tu DNI y tu clave.':MI.doc===undefined?(MI_TOK?'Este enlace no es válido o fue dado de baja. Entra con tu DNI y clave.':'DNI o clave incorrectos.'):MI.doc&&MI.doc.baja?'Este acceso ya no está activo.':'⏳ Cargando tu asistencia…';
   if(MI_MODO&&MI.doc===undefined)$('#miForm').classList.remove('hide');
-  const ok=!!(src&&!src.baja);$('#miLogin').classList.toggle('hide',ok);$('#miRes').classList.toggle('hide',!ok);$('#miSalir').classList.toggle('hide',MI_MODO);if(!ok)return;
+  let ok=!!(src&&!src.baja);$('#miLogin').classList.toggle('hide',ok);$('#miKey').classList.toggle('hide',!MI_MODO);
+  const forzar=MI_MODO&&ok&&src.tmp;if(forzar||MI.cambiando){$('#miCambio').classList.remove('hide');$('#mcTit').textContent=forzar?'Crea tu clave':'Cambiar clave';
+    $('#mcMsg').textContent=forzar?'Estás usando la clave temporal. Por seguridad, crea tu propia clave de 6 dígitos.':'Escribe tu nueva clave de 6 dígitos.';
+    $('#mcDni').classList.toggle('hide',!!MI.dni);$('#mcNo').classList.toggle('hide',forzar)}else $('#miCambio').classList.add('hide');
+  if(forzar||MI.cambiando)ok=false;
+  $('#miRes').classList.toggle('hide',!ok);$('#miSalir').classList.toggle('hide',MI_MODO);if(!ok)return;
   $('#miNom').textContent=src.nom;$('#miCargo').textContent=src.cargo||'';
   const [y,m]=MI.mes.split('-').map(Number),n=new Date(y,m,0).getDate(),hoy=hoyLima();
   const mt=new Date(y,m-1,15).toLocaleDateString('es-PE',{month:'long',year:'numeric'});$('#miMes').textContent=mt.charAt(0).toUpperCase()+mt.slice(1);
@@ -2556,10 +2595,27 @@ $('#miPrev').onclick=()=>miMes(-1);$('#miNext').onclick=()=>miMes(1);
 $('#miEntrar').onclick=async()=>{const d=$('#miDni').value.replace(/\D/g,''),k=$('#miPin').value.replace(/\D/g,'');$('#miErr').textContent='';
   if(d.length<8||k.length!==6){$('#miErr').textContent='Escribe tu DNI y tu clave de 6 dígitos.';return}
   if(!CLOUD.db){$('#miErr').textContent='Conectando… intenta de nuevo en unos segundos.';return}
-  MI.login=true;MI_TOK=null;history.replaceState(null,'','#mi');miEscuchar(await miHash(d,k));$('#miPin').value=''};
+  MI.login=true;MI_TOK=null;MI.dni=d;try{localStorage.setItem(MI_SES+'_d',d)}catch(e){}history.replaceState(null,'','#mi');miEscuchar(await miHash(d,k));$('#miPin').value=''};
 $('#miPin').addEventListener('keydown',e=>{if(e.key==='Enter')$('#miEntrar').click()});$('#miDni').addEventListener('keydown',e=>{if(e.key==='Enter')$('#miPin').focus()});
-$('#miLogout').onclick=()=>{try{localStorage.removeItem(MI_SES)}catch(e){}MI_TOK=null;history.replaceState(null,'','#mi');miEscuchar(null);$('#miDni').value='';$('#miErr').textContent='';setTimeout(()=>$('#miDni').focus(),50)};
-window.miArrancar=()=>{let ses=null;try{ses=localStorage.getItem(MI_SES)}catch(e){}miEscuchar(MI_TOK||ses||null)};
+$('#miLogout').onclick=()=>{MI.dni=null;MI.cambiando=false;try{localStorage.removeItem(MI_SES);localStorage.removeItem(MI_SES+'_d')}catch(e){}MI_TOK=null;history.replaceState(null,'','#mi');miEscuchar(null);$('#miDni').value='';$('#miErr').textContent='';setTimeout(()=>$('#miDni').focus(),50)};
+window.miArrancar=()=>{let ses=null;try{ses=localStorage.getItem(MI_SES);if(!MI_TOK)MI.dni=localStorage.getItem(MI_SES+'_d')}catch(e){}miEscuchar(MI_TOK||ses||null)};
+$('#miKey').onclick=()=>{MI.cambiando=true;$('#mcErr').textContent='';miRender();setTimeout(()=>(MI.dni?$('#mcP1'):$('#mcDni')).focus(),50)};
+$('#mcNo').onclick=()=>{MI.cambiando=false;miRender()};
+$('#mcOk').onclick=async()=>{const dni=(MI.dni||$('#mcDni').value).replace(/\D/g,''),a=$('#mcP1').value.replace(/\D/g,''),b=$('#mcP2').value.replace(/\D/g,''),e=$('#mcErr');e.textContent='';
+  if(dni.length<8){e.textContent='Escribe tu DNI.';return}
+  if(a.length!==6){e.textContent='La clave debe tener 6 dígitos.';return}if(a!==b){e.textContent='Las dos claves no coinciden.';return}
+  if(a===MI_PIN0||/^(\d)\1{5}$/.test(a)||'0123456789'.includes(a)||'9876543210'.includes(a)){e.textContent='Elige una clave menos fácil (no 123456, 111111, etc.).';return}
+  if(!MI.doc||!MI.cur){e.textContent='Vuelve a entrar e inténtalo de nuevo.';return}
+  const nuevo=await miHash(dni,a),old=MI.cur;if(nuevo===old){e.textContent='Esa ya es tu clave.';return}
+  $('#mcOk').disabled=true;
+  try{const copia={...MI.doc,tmp:false,de:old};
+    await CLOUD.db.collection('mi').doc(nuevo).set(copia);
+    await CLOUD.db.collection('miPin').doc(old).set({nuevo,dh:await miDh(dni),at:Date.now()});
+    MI.dni=dni;MI.cambiando=false;MI_TOK=null;try{localStorage.setItem(MI_SES,nuevo);localStorage.setItem(MI_SES+'_d',dni)}catch(_){}
+    history.replaceState(null,'','#mi');$('#mcP1').value=$('#mcP2').value='';miEscuchar(nuevo);toast('✔ Tu clave quedó guardada. Úsala la próxima vez que entres.')}
+  catch(err){e.textContent=/permission/i.test(err.message)?'No se pudo guardar (DNI incorrecto o permisos). Pide ayuda a tu supervisor.':'No se pudo guardar: '+err.message}
+  finally{$('#mcOk').disabled=false}};
+$('#mcP2').addEventListener('keydown',ev=>{if(ev.key==='Enter')$('#mcOk').click()});
 if(MI_MODO){document.body.classList.add('solo-mi');AS.dias={};AS.personal=[];marca2E(true,'2E LOGISTIC','Mi asistencia');setTimeout(()=>{document.querySelector('.nav button[data-s="MI"]').click();miRender()},0)}
 // ---- registro manual (ventana flotante) ----
 const amAdmFila=(nom='',pu='')=>{const d=document.createElement('div');d.className='amadm';d.style.cssText='display:grid;grid-template-columns:1fr 150px 30px;gap:6px;margin:4px 0';
@@ -2779,6 +2835,7 @@ function asPersRender(){const ro=asRO()?' disabled':'';$('#asPersInfo').textCont
     <input class="pn" value="${esc(p.nom)}"${ro}><input class="pd" value="${esc(p.dni||'')}" placeholder="DNI"${ro}>
     <select class="pc"${ro}>${AS.cargos.concat(AS.cargos.includes(p.cargo)||!p.cargo?[]:[p.cargo]).map(c=>`<option${c===p.cargo?' selected':''}>${esc(c)}</option>`).join('')}</select>
     <input class="pr" value="${esc(p.ruta||'')}" list="asRutasDL" placeholder="Ruta fija"${ro}>
+    <button class="btn btn-l pk" title="${p.pinH?'Tiene su propia clave · tocar para reiniciarla a 123456':'Clave temporal 123456 (aún no la cambia)'}" style="padding:6px${p.pinH?';background:#e8f5e9':''}"${p.act===false?' disabled':''}>🔑</button>
     <button class="btn btn-l pl" title="Copiar el enlace personal de ${esc(tit(p.nom))}" style="padding:6px"${p.act===false?' disabled':''}>🔗</button>
     <button class="btn ${p.act===false?'btn-p':'btn-l'} pa" title="${p.act===false?'Volver a activar':'Dar de baja (ya no sale en la asistencia diaria; su historial se conserva)'}"${ro}>${p.act===false?'Activar':'Baja'}</button></div>`).join('')||'<div class="mut" style="padding:12px">Sin personal todavía.</div>';
   $('#asCargos').value=AS.cargos.join('\n')}
@@ -2795,7 +2852,11 @@ $('#apNom').addEventListener('paste',e=>{const t=(e.clipboardData||window.clipbo
 $('#apNom').addEventListener('keydown',e=>{if(e.key==='Enter')$('#apAdd').click()});
 $('#asPersList').addEventListener('change',e=>{const row=e.target.closest('.aspers');if(!row)return;const p=AS.personal.find(x=>x.id===row.dataset.id);if(!p)return;
   if(e.target.matches('.pn'))p.nom=e.target.value.trim().toUpperCase()||p.nom;if(e.target.matches('.pd'))p.dni=e.target.value.trim();if(e.target.matches('.pc'))p.cargo=e.target.value;if(e.target.matches('.pr'))p.ruta=e.target.value.trim().toUpperCase();asMaestro()});
-$('#asPersList').addEventListener('click',e=>{const l=e.target.closest('.pl');if(l){const p=AS.personal.find(x=>x.id===l.closest('.aspers').dataset.id);if(p){miPublicar();copiar(miMsgDe(p),'🔗 Acceso de '+tit(p.nom)+' copiado')}return}
+$('#asPersList').addEventListener('click',e=>{const kb=e.target.closest('.pk');if(kb){const p=AS.personal.find(x=>x.id===kb.closest('.aspers').dataset.id);if(!p)return;
+    if(!p.pinH){toast(`🔑 ${tit(p.nom)} aún usa la clave temporal ${MI_PIN0}`);return}
+    if(!confirm(`¿Reiniciar la clave de ${tit(p.nom)}? Podrá entrar con ${MI_PIN0} y se le pedirá crear una nueva.`))return;
+    if(window.puedePub&&puedePub())CLOUD.db.collection('mi').doc(p.pinH).delete().catch(()=>{});delete MI_PUB[p.pinH];delete p.pinH;asMaestro();asPersRender();toast(`🔑 Clave de ${tit(p.nom)} reiniciada a ${MI_PIN0}`);return}
+  const l=e.target.closest('.pl');if(l){const p=AS.personal.find(x=>x.id===l.closest('.aspers').dataset.id);if(p){miPublicar();copiar(miMsgDe(p),'🔗 Acceso de '+tit(p.nom)+' copiado')}return}
   const b=e.target.closest('.pa');if(!b)return;const p=AS.personal.find(x=>x.id===b.closest('.aspers').dataset.id);if(!p)return;p.act=p.act===false;asMaestro();asPersRender()});
 $('#asCargosSave').onclick=()=>{const c=uniq($('#asCargos').value.split('\n').map(x=>x.trim().toUpperCase()));if(!c.length)return;AS.cargos=c;asMaestro();asPersRender();asRender();toast('✔ Cargos guardados')};
 $('#asPersM').addEventListener('click',e=>{if(e.target.id==='asPersM')$('#asPersClose').click()});
