@@ -2538,8 +2538,8 @@ const miNuevoTok=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);retur
 function miTok(p){if(!p.tok){p.tok=miNuevoTok();asMaestro()}return p.tok}
 const miLink=p=>location.href.split('#')[0]+'#mi='+miTok(p);
 function miMsgDe(p){const dni=String(p.dni||'').replace(/\D/g,''),ok=dni.length>=8;
-  return `🙋 *Mi asistencia – 2E LOGISTIC*\nHola ${tit(p.nom).split(' ')[0]}, aquí puedes ver tu asistencia (es personal, no lo compartas):\n${miLink(p)}`+
-    (ok?`\n\nTambién puedes entrar desde cualquier celular en:\n${location.href.split('#')[0]}#mi\nDNI: ${dni}\nClave: ${p.pinH?'la que tú creaste':MI_PIN0+' (temporal: al entrar te pedirá crear tu propia clave)'}`:'')}
+  return `🙋 *Mi asistencia – 2E LOGISTIC*\nHola ${tit(p.nom).split(' ')[0]}, toca este enlace y verás tu asistencia al instante (es solo tuyo, no lo compartas):\n${miLink(p)}`+
+    (ok?`\n\nTambién puedes entrar desde cualquier celular en:\n${location.href.split('#')[0]}#mi\nDNI: ${dni}\nClave: ${p.pinH?'la que tú creaste':MI_PIN0+' (temporal: al entrar con DNI te pedirá crear tu propia clave)'}`:'')}
 // solo lo que la persona debe ver: sus días (asistió / falta confirmada / descanso), ruta y puesto
 function miDatosDe(p,desde){const dias={};
   for(const [f,d] of Object.entries(AS.dias)){if(desde&&f<desde)continue;const v=d[p.id];if(!v||!v.e)continue;
@@ -2570,7 +2570,7 @@ function miRender(){const src=miFuente();
   else $('#miMsg').textContent=!MI.cur?'Ingresa tu DNI y tu clave.':MI.doc===undefined?(MI_TOK?'Este enlace no es válido o fue dado de baja. Entra con tu DNI y clave.':'DNI o clave incorrectos.'):MI.doc&&MI.doc.baja?'Este acceso ya no está activo.':'⏳ Cargando tu asistencia…';
   if(MI_MODO&&MI.doc===undefined)$('#miForm').classList.remove('hide');
   let ok=!!(src&&!src.baja);$('#miLogin').classList.toggle('hide',ok);$('#miKey').classList.toggle('hide',!MI_MODO);
-  const forzar=MI_MODO&&ok&&src.tmp;if(forzar||MI.cambiando){$('#miCambio').classList.remove('hide');$('#mcTit').textContent=forzar?'Crea tu clave':'Cambiar clave';
+  const forzar=MI_MODO&&ok&&src.tmp&&!MI_TOK;/* con su enlace personal entra directo; la clave solo se exige al entrar con DNI */if(forzar||MI.cambiando){$('#miCambio').classList.remove('hide');$('#mcTit').textContent=forzar?'Crea tu clave':'Cambiar clave';
     $('#mcMsg').textContent=forzar?'Estás usando la clave temporal. Por seguridad, crea tu propia clave de 6 dígitos.':'Escribe tu nueva clave de 6 dígitos.';
     $('#mcDni').classList.toggle('hide',!!MI.dni);$('#mcNo').classList.toggle('hide',forzar)}else $('#miCambio').classList.add('hide');
   if(forzar||MI.cambiando)ok=false;
