@@ -130,7 +130,8 @@ tr.row.de td:first-child{border-left:4px solid #7a1f1f}
 .ase button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 9px;font:700 12px sans-serif;cursor:pointer;color:#555;min-width:34px}
 .ase button.on{color:#fff;border-color:transparent}
 .ase button[disabled]{cursor:default;opacity:.85}
-#asPersM.hide,#asPegM.hide,#asConfM.hide{display:none!important}
+#asPersM.hide,#asPegM.hide,#asConfM.hide,#asManM.hide{display:none!important}
+.asman{display:grid;grid-template-columns:150px 1fr;gap:8px 10px;align-items:center}.asman input,.asman select{padding:8px;font-size:14px;min-width:0;width:100%}.asman label{font-weight:700;font-size:13px}
 .mi{max-width:760px;margin:10px auto}
 .mi .login{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;text-align:center}
 .mi .login input{font-size:22px;text-align:center;width:min(260px,90%);padding:10px;letter-spacing:2px;margin:10px 0}
@@ -463,6 +464,7 @@ body.veedor .ckdIn{pointer-events:none;background:#f3f5f9}
     <input id="asQ" placeholder="Buscar nombre, DNI, ruta…">
     <select id="asCargoF"><option value="">Todos los cargos</option></select>
     <span style="flex:1"></span>
+    <button class="btn btn-p soloEditor" id="asMan" style="background:#1f4e79;font-size:14px" title="Registrar o corregir a mano el personal de una ruta">✍ Registro manual</button>
     <button class="btn btn-p soloEditor" id="asPegar" style="background:#7b1e2b;font-size:14px" title="Pega el mensaje de WhatsApp y se llena solo">📥 Pegar registro 2E</button>
     <button class="btn btn-p soloEditor" id="asConf" style="background:#1e8e3e" title="Revisar y confirmar la asistencia del día">✅ Confirmar registros del día</button>
     <button class="btn btn-l soloEditor" id="asCopiar" title="Copia las rutas asignadas del día anterior a los que no tienen ruta">↻ Rutas de ayer</button>
@@ -528,6 +530,24 @@ body.veedor .ckdIn{pointer-events:none;background:#f3f5f9}
    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn btn-l" id="asConfRe">🔓 Reabrir día</button><button class="btn btn-p" id="asConfOk" style="background:#1e8e3e;font-size:15px">✅ Confirmar</button></div>
   </div>
  </div>
+ <div class="hide" id="asManM" style="position:fixed;inset:0;background:rgba(15,20,35,.55);z-index:1800;display:flex;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:14px;width:min(560px,96vw);max-height:92vh;overflow:auto;padding:18px 20px">
+   <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><b style="font-size:18px">✍ Registro manual de asistencia</b><span style="flex:1"></span><button class="btn btn-p" id="asManClose" style="background:#c62828">✕</button></div>
+   <div class="asman">
+     <label>📅 Fecha</label><input type="date" id="amFecha">
+     <label>🚚 Ruta</label><input id="amRuta" list="asRutasDL" placeholder="Ej. BK3678 o 78">
+     <label>📦 Rutas planificadas</label><input id="amPlan" type="number" min="0" placeholder="—">
+     <label>🚛 Chofer</label><input class="amr" data-k="CHO" list="asNomDL" placeholder="Escribe o elige">
+     <label>📦 Reparto</label><input class="amr" data-k="REP" list="asNomDL" placeholder="Escribe o elige">
+     <label>🔹 Auxiliar 1</label><input class="amr" data-k="AUX1" list="asNomDL" placeholder="—">
+     <label>🔹 Auxiliar 2</label><input class="amr" data-k="AUX2" list="asNomDL" placeholder="—">
+     <label>🔹 Auxiliar 3</label><input class="amr" data-k="AUX3" list="asNomDL" placeholder="—">
+   </div>
+   <div class="mut" style="font-size:12px;margin:10px 0 0" id="amInfo">Si la ruta ya tiene registro ese día, se carga para que lo corrijas. Un nombre que no esté en tu lista se agrega solo a 👥 Personal.</div>
+   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn btn-l" id="amOtra">＋ Guardar y otra ruta</button><button class="btn btn-p" id="amOk" style="background:#1e8e3e;font-size:15px">✔ Guardar</button></div>
+  </div>
+ </div>
+ <datalist id="asNomDL"></datalist>
  <datalist id="asRutasDL"></datalist>
 </main>
 
@@ -2111,7 +2131,7 @@ function cloudUI(){
   // veedor: aviso en la zona de carga
   const d=$('#drop b');if(d)d.textContent=CLOUD.veedor?'Esperando que el editor publique el archivo de entregas…':'Arrastra aquí el archivo de entregas (.xlsx)';
   // controles solo-editor
-  ['#drop .formula','#bNew','#beesBtn','#beesAuto','#beesMini','#avLoad','#rgSave','#rgDelSel','#rgImp','#zBtn','#slotMae','#asConf','#asCopiar','#asPersBtn','#asPegar'].forEach(sel=>{const el=$(sel);if(el)el.classList.add('soloEditor')});
+  ['#drop .formula','#bNew','#beesBtn','#beesAuto','#beesMini','#avLoad','#rgSave','#rgDelSel','#rgImp','#zBtn','#slotMae','#asConf','#asCopiar','#asPersBtn','#asPegar','#asMan'].forEach(sel=>{const el=$(sel);if(el)el.classList.add('soloEditor')});
   if(AV.rows.length)avRender();if(typeof rgRender==='function'&&SEC==='RG')rgRender();
 }
 // --- conexión ---
@@ -2421,7 +2441,7 @@ function asGuardar(f){try{localStorage.setItem(AS_KEY,JSON.stringify(AS))}catch(
     else col.doc('_maestro').set({personal:AS.personal,cargos:AS.cargos,at:AS.mAt,ses:CLOUD.ses}).catch(e=>toast('⚠ Nube: '+e.message))},900)}
 const asMaestro=()=>{AS.mAt=Date.now();asGuardar(null)};
 const asNom=id=>(AS.personal.find(p=>p.id===id)||{}).nom||'(retirado)';
-const AS_ROL=[['CHO','🚛 Chofer',/CHOFER/],['REP','📦 Reparto',/REPARTO|LIQUID/],['AUX1','🔹 Auxiliar 1',/AUX/],['AUX2','🔹 Auxiliar 2',/AUX/]];
+const AS_ROL=[['CHO','🚛 Chofer',/CHOFER/],['REP','📦 Reparto',/REPARTO|LIQUID/],['AUX1','🔹 Auxiliar 1',/AUX/],['AUX2','🔹 Auxiliar 2',/AUX/],['AUX3','🔹 Auxiliar 3',/AUX/]];
 const asBK=r=>{const m=String(r).match(/^BK\d{2}(\d{2})$/i);return m?'BK:'+m[1]:r};
 const tit=n=>String(n||'').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
 function asRutasDia(f){const d=AS.dias[f]||{},set=new Set(CFG.rutas);
@@ -2433,7 +2453,7 @@ function asTexto2E(f){const d=AS.dias[f]||{},pl=(AS.plan||{})[f]||{};
   const bloques=asRutasDia(f).map(r=>{const who=k=>{const e=Object.entries(d).find(([,v])=>v.r&&v.r.split(' ')[0]===r&&v.rol===k&&(v.e==='P'||v.e==='T'));return e?tit(asNom(e[0])):''};
     const plan=pl[r]!=null&&pl[r]!==''?pl[r]:asPlanAuto(f,r);
     if(!AS_ROL.some(([k])=>who(k))&&!pl[r])return '';
-    return `🚚 ${asBK(r)}\n📦 N.º DE RUTAS PLANIFICADAS: ${plan}\n👥 PERSONAL ASISTENTE\n\n`+AS_ROL.map(([k,l])=>`${l}: ${who(k)}`).join('\n\n')}).filter(Boolean);
+    return `🚚 ${asBK(r)}\n📦 N.º DE RUTAS PLANIFICADAS: ${plan}\n👥 PERSONAL ASISTENTE\n\n`+AS_ROL.filter(([k])=>k!=='AUX3'||who(k)).map(([k,l])=>`${l}: ${who(k)}`).join('\n\n')}).filter(Boolean);
   return `📋 REGISTRO DE ASISTENCIA – 2E LOGISTIC\n\n📅 Fecha: ${fmtF(f)}\n\n`+(bloques.join('\n\n━━━━━━━━━━━━\n\n')||'(sin personal asignado)')}
 function asRutRender(f){if(!document.getElementById('asRut'))return;const d=AS.dias[f]||{},ro=asRO()?' disabled':'',pl=(AS.plan||{})[f]||{};
   const act=AS.personal.filter(p=>p.act!==false||d[p.id]);
@@ -2479,22 +2499,51 @@ const miMes=k=>{const [y,m]=MI.mes.split('-').map(Number),d=new Date(y,m-1+k,1);
 $('#miPrev').onclick=()=>miMes(-1);$('#miNext').onclick=()=>miMes(1);
 // enlace solo para el personal: …#mi abre únicamente "Mi asistencia"
 if(location.hash==='#mi'){document.body.classList.add('solo-mi');setTimeout(()=>document.querySelector('.nav button[data-s="MI"]').click(),0)}
+// ---- registro manual (ventana flotante) ----
+function amCargar(){const f=$('#amFecha').value,r=$('#amRuta').value.trim()?asRutaDeBK($('#amRuta').value.trim().toUpperCase().replace(/^BK\s*:?\s*/,'')):'';
+  const d=AS.dias[f]||{};$('#amPlan').value=r&&((AS.plan||{})[f]||{})[r]||'';
+  document.querySelectorAll('#asManM .amr').forEach(i=>{const e=r&&Object.entries(d).find(([,v])=>v.r&&v.r.split(' ')[0]===r&&v.rol===i.dataset.k);i.value=e?tit(asNom(e[0])):''});
+  $('#amInfo').innerHTML=r?`Ruta <b>${esc(asBK(r))}</b> (${esc(r)}) · ${fmtF(f)}${asConfDe(f)?' · <span style="color:#b8860b">día confirmado: se reabrirá al guardar</span>':''}`:'Elige la fecha y la ruta. Si ya tiene registro, se carga para que lo corrijas.'}
+function amAbrir(ruta,persona){$('#asNomDL').innerHTML=AS.personal.filter(p=>p.act!==false).map(p=>`<option value="${esc(tit(p.nom))}">${esc(p.cargo||'')}</option>`).join('');
+  if(!$('#asRutasDL').options.length)asRender();
+  $('#amFecha').value=$('#asFecha').value||hoyLima();$('#amRuta').value=ruta||'';amCargar();$('#asManM').classList.remove('hide');
+  setTimeout(()=>{if(!ruta){$('#amRuta').focus();if(persona)$('#amInfo').innerHTML=`Elige la ruta de <b>${esc(persona)}</b> y luego su puesto.`;window.__amPers=persona||'';return}
+    const libre=[...document.querySelectorAll('#asManM .amr')].find(i=>!i.value);if(libre){if(persona)libre.value=persona;libre.focus()}},60)}
+function amGuardar(){const f=$('#amFecha').value,rv=$('#amRuta').value.trim();if(!f||!rv){toast('Elige la fecha y la ruta');(f?$('#amRuta'):$('#amFecha')).focus();return false}
+  const r=asRutaDeBK(rv.toUpperCase().replace(/^BK\s*:?\s*/,'')),roles={};document.querySelectorAll('#asManM .amr').forEach(i=>{const v=i.value.trim();if(v)roles[i.dataset.k]=v});
+  const vals=Object.values(roles).map(asN);if(new Set(vals).size<vals.length){toast('⚠ Hay una persona repetida en dos puestos');return false}
+  return asAplicar([{fecha:f,ruta:r,plan:$('#amPlan').value.trim(),roles,reemplazar:true}])}
+$('#asMan').onclick=()=>{AM_VOLVER=false;amAbrir()};
+const amCerrar=()=>{$('#asManM').classList.add('hide');if(AM_VOLVER){AM_VOLVER=false;asConfAbrir()}};
+$('#asManClose').onclick=amCerrar;
+$('#asManM').addEventListener('click',e=>{if(e.target.id==='asManM')amCerrar()});
+$('#amFecha').addEventListener('change',amCargar);$('#amRuta').addEventListener('change',()=>{amCargar();if(window.__amPers){const l=[...document.querySelectorAll('#asManM .amr')].find(i=>!i.value);if(l){l.value=window.__amPers;l.focus()}window.__amPers=''}});
+$('#amOk').onclick=()=>{if(amGuardar())amCerrar()};
+$('#amOtra').onclick=()=>{if(amGuardar()){$('#amRuta').value='';amCargar();$('#asNomDL').innerHTML=AS.personal.filter(p=>p.act!==false).map(p=>`<option value="${esc(tit(p.nom))}">${esc(p.cargo||'')}</option>`).join('');$('#amRuta').focus()}};
 // ---- confirmar los registros del día ----
 const asConfDe=f=>((AS.conf||{})[f])||null;
-function asConfAbrir(){const f=$('#asFecha').value||hoyLima(),d=AS.dias[f]||{},c=asConfDe(f),pl=(AS.plan||{})[f]||{};
+function asConfAbrir(){const f=$('#asFecha').value||hoyLima(),d=AS.dias[f]||{},c=asConfDe(f),pl=(AS.plan||{})[f]||{},ed=!c&&!asRO();
   const pres=Object.entries(d).filter(([,v])=>v.e==='P'||v.e==='T'),act=AS.personal.filter(p=>p.act!==false);
   const sin=act.filter(p=>!d[p.id]||!d[p.id].e),falt=Object.entries(d).filter(([,v])=>v.e==='F');
   const rut=new Map();pres.forEach(([id,v])=>{const r=(v.r||'').split(' ')[0]||'Sin ruta';if(!rut.has(r))rut.set(r,[]);rut.get(r).push([id,v])});
-  const ord={CHO:0,REP:1,AUX1:2,AUX2:3},rolN=k=>((AS_ROL.find(x=>x[0]===k)||[])[1]||'').replace(/^\S+\s/,'');
+  const ord={CHO:0,REP:1,AUX1:2,AUX2:3,AUX3:4},rolN=k=>((AS_ROL.find(x=>x[0]===k)||[])[1]||'').replace(/^\S+\s/,'');
   $('#asConfTit').textContent=(c?'🔒 Día confirmado · ':'✅ Confirmar registros del día · ')+fmtF(f);
   $('#asConfBody').innerHTML=(c?`<div class="warn" style="background:#e8f5e9;border-color:#1e8e3e;color:#1e6b34;margin:0 0 10px">✔ Confirmado el ${new Date(c.at).toLocaleString('es-PE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}. Para cambiarlo, toca <b>🔓 Reabrir día</b>.</div>`:'')+
     `<div class="kpis" style="margin:6px 0 12px"><div class="kpi"><div class="l">Asisten</div><div class="v" style="color:#1e8e3e">${pres.length}</div></div><div class="kpi"><div class="l">${c?'Faltas':'Sin registro → falta'}</div><div class="v" style="color:#c62828">${c?falt.length:sin.length+falt.length}</div></div><div class="kpi"><div class="l">Rutas</div><div class="v">${[...rut.keys()].filter(r=>r!=='Sin ruta').length}</div></div></div>`+
-    ([...rut.entries()].sort((a,b)=>a[0].localeCompare(b[0],'es',{numeric:true})).map(([r,ps])=>`<div style="border:1px solid var(--line);border-left:4px solid #7b1e2b;border-radius:8px;padding:8px 12px;margin-bottom:8px"><b>🚚 ${esc(asBK(r))}</b> <span class="mut">${esc(r)}${pl[r]?` · ${esc(pl[r])} ruta(s) planificada(s)`:''}</span><br>`+
-      ps.sort((a,b)=>(ord[a[1].rol]??9)-(ord[b[1].rol]??9)).map(([id,v])=>`<span style="display:inline-block;margin:3px 10px 0 0">${v.rol?`<span class="mut">${esc(rolN(v.rol))}:</span> `:''}<b>${esc(tit(asNom(id)))}</b></span>`).join('')+'</div>').join('')||'<div class="mut">Nadie registrado como asistente este día. Usa 📥 Pegar registro 2E.</div>')+
-    ((c?falt.map(([id])=>({nom:asNom(id)})):sin.concat(falt.map(([id])=>({nom:asNom(id)})))).length?`<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:#fdecea"><b style="color:#c62828">${c?'Faltaron':'Quedarán como falta'}:</b> ${(c?falt.map(([id])=>asNom(id)):sin.map(p=>p.nom).concat(falt.map(([id])=>asNom(id)))).map(n=>esc(tit(n))).join(' · ')}</div>`:'');
+    ([...rut.entries()].sort((a,b)=>a[0].localeCompare(b[0],'es',{numeric:true})).map(([r,ps])=>`<div style="border:1px solid var(--line);border-left:4px solid #7b1e2b;border-radius:8px;padding:8px 12px;margin-bottom:8px"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b>🚚 ${esc(asBK(r))}</b> <span class="mut">${esc(r)}${pl[r]?` · ${esc(pl[r])} ruta(s) planificada(s)`:''}</span><span style="flex:1"></span>${ed&&r!=='Sin ruta'?`<button class="btn btn-l" data-cadd="${esc(r)}" style="padding:4px 10px;font-size:12px">＋ Personal</button><button class="btn btn-l" data-cdel="${esc(r)}" style="padding:4px 10px;font-size:12px;color:#c62828;border-color:#f3b4ae">🗑 Quitar ruta</button>`:''}</div>`+
+      ps.sort((a,b)=>(ord[a[1].rol]??9)-(ord[b[1].rol]??9)).map(([id,v])=>`<span style="display:inline-flex;align-items:center;gap:3px;margin:4px 12px 0 0">${v.rol?`<span class="mut">${esc(rolN(v.rol))}:</span> `:''}<b>${esc(tit(asNom(id)))}</b>${ed?`<button data-cx="${esc(id)}" title="Quitar a esta persona" style="border:0;background:#fdecea;color:#c62828;border-radius:50%;width:20px;height:20px;cursor:pointer;font-size:12px;line-height:20px;padding:0">✕</button>`:''}</span>`).join('')+'</div>').join('')||'<div class="mut">Nadie registrado como asistente este día. Usa 📥 Pegar registro 2E o ＋ Agregar ruta.</div>')+
+    (ed?`<div style="margin:4px 0 8px"><button class="btn btn-l" data-cnew="1" style="font-size:13px">＋ Agregar ruta</button></div>`:'')+
+    ((c?falt.map(([id])=>({nom:asNom(id)})):sin.concat(falt.map(([id])=>({nom:asNom(id)})))).length?`<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:#fdecea"><b style="color:#c62828">${c?'Faltaron':'Quedarán como falta'}:</b> ${(c?falt.map(([id])=>[id,asNom(id)]):sin.map(p=>[p.id,p.nom]).concat(falt.map(([id])=>[id,asNom(id)]))).map(([id,n])=>ed?`<button data-cpres="${esc(id)}" title="Agregar a una ruta como asistente" style="border:1px solid #e57373;background:#fff;border-radius:14px;padding:2px 9px;margin:2px;cursor:pointer;font-size:13px">${esc(tit(n))} ＋</button>`:esc(tit(n))).join(ed?' ':' · ')}${ed?'<div class="mut" style="font-size:11px;margin-top:4px">Toca un nombre para agregarlo a una ruta.</div>':''}</div>`:'');
   $('#asConfOk').classList.toggle('hide',!!c||asRO());$('#asConfRe').classList.toggle('hide',!c||asRO());
   $('#asConfM').classList.remove('hide')}
 $('#asConf').onclick=asConfAbrir;
+let AM_VOLVER=false;
+$('#asConfBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||asRO())return;const f=$('#asFecha').value||hoyLima(),d=asDia(f);
+  if(b.dataset.cdel){const r=b.dataset.cdel;if(!confirm(`¿Quitar la ruta ${asBK(r)} del ${fmtF(f)}? Su personal quedará sin registro.`))return;
+    for(const [id,v] of Object.entries(d))if(v.r&&v.r.split(' ')[0]===r){delete v.rol;v.r='';if(v.e==='P'||v.e==='T'){delete v.e;delete v.h}if(!v.e&&!v.o)delete d[id]}
+    if(AS.plan&&AS.plan[f])delete AS.plan[f][r];asGuardar(f);asRender();asConfAbrir();toast(`🗑 Ruta ${asBK(r)} quitada`);return}
+  if(b.dataset.cx){const v=d[b.dataset.cx];if(v){delete v.rol;v.r='';if(v.e==='P'||v.e==='T'){delete v.e;delete v.h}if(!v.e&&!v.o)delete d[b.dataset.cx]}asGuardar(f);asRender();asConfAbrir();return}
+  if(b.dataset.cadd||b.dataset.cnew||b.dataset.cpres){AM_VOLVER=true;$('#asConfM').classList.add('hide');amAbrir(b.dataset.cadd||'',b.dataset.cpres?tit(asNom(b.dataset.cpres)):'')}});
 function asConfBtn(){const c=asConfDe($('#asFecha').value||hoyLima()),b=$('#asConf');b.textContent=c?'🔒 Día confirmado':'✅ Confirmar registros del día';b.style.background=c?'#607d8b':'#1e8e3e'}
 $('#asConfClose').onclick=()=>$('#asConfM').classList.add('hide');
 $('#asConfM').addEventListener('click',e=>{if(e.target.id==='asConfM')$('#asConfM').classList.add('hide')});
@@ -2518,8 +2567,9 @@ function asParse(txt){const out=[];let fecha=$('#asFecha').value||hoyLima(),cur=
     m=l.match(/planificad\w*\s*:?\s*(\d+)?/i);if(m){if(m[1])cur.plan=m[1];continue}
     m=l.match(/(chofer|conductor|reparto|repartidor|liquidador|auxiliar|ayudante)\s*(\d)?\s*:\s*(.*)$/i);
     if(m){const nom=m[3].replace(/[^\p{L}\s.'-]/gu,' ').replace(/\s+/g,' ').trim();if(!nom)continue;
-      const t=m[1].toLowerCase();let k=/chofer|conductor/.test(t)?'CHO':/reparto|repartidor|liquid/.test(t)?'REP':(m[2]==='2'||cur.roles.AUX1?'AUX2':'AUX1');
-      if(k==='AUX1'&&m[2]==='2')k='AUX2';cur.roles[k]=nom}}
+      const t=m[1].toLowerCase();let k=/chofer|conductor/.test(t)?'CHO':/reparto|repartidor|liquid/.test(t)?'REP':
+        (['1','2','3'].includes(m[2])?'AUX'+m[2]:(['AUX1','AUX2','AUX3'].find(x=>!cur.roles[x])||'AUX3'));
+      cur.roles[k]=nom}}
   return out.filter(b=>b.plan||Object.keys(b.roles).length)}
 function asBuscar(nom){const n=asN(nom),tk=n.split(' ').filter(w=>w.length>1);if(!tk.length)return null;let best=null,bs=0;
   for(const p of AS.personal){const pn=asN(p.nom),pt=pn.split(' ');if(pn===n)return p;
@@ -2531,16 +2581,19 @@ const asCargoDe=k=>{const C=AS.cargos,f=(...res)=>{for(const re of res){const c=
 let AS_PEG=[];
 function asPegPrev(){AS_PEG=asParse($('#asPegTxt').value);const ok=$('#asPegOk');ok.disabled=!AS_PEG.length;
   if(!AS_PEG.length){$('#asPegPrev').innerHTML=$('#asPegTxt').value.trim()?'<div class="warn">No encontré ningún “BK:” con personal. Revisa que el texto tenga la línea 🚚 BK:78 y las líneas Chofer / Reparto / Auxiliar.</div>':'';return}
-  $('#asPegPrev').innerHTML='<table class="cardify" style="width:100%"><thead><tr><th>Fecha</th><th>Ruta</th><th class="n">Planif.</th><th>Chofer</th><th>Reparto</th><th>Auxiliar 1</th><th>Auxiliar 2</th></tr></thead><tbody>'+
-    AS_PEG.map(b=>`<tr class="row"><td>${fmtF(b.fecha)}</td><td><b>${esc(asBK(b.ruta))}</b> <span class="mut">${esc(b.ruta)}</span></td><td class="n">${esc(b.plan||'')}</td>`+['CHO','REP','AUX1','AUX2'].map(k=>{const n=b.roles[k];if(!n)return '<td class="mut">—</td>';const p=asBuscar(n);
+  $('#asPegPrev').innerHTML='<table class="cardify" style="width:100%"><thead><tr><th>Fecha</th><th>Ruta</th><th class="n">Planif.</th><th>Chofer</th><th>Reparto</th><th>Auxiliar 1</th><th>Auxiliar 2</th>'+(AS_PEG.some(b=>b.roles.AUX3)?'<th>Auxiliar 3</th>':'')+'</tr></thead><tbody>'+
+    AS_PEG.map(b=>`<tr class="row"><td>${fmtF(b.fecha)}</td><td><b>${esc(asBK(b.ruta))}</b> <span class="mut">${esc(b.ruta)}</span></td><td class="n">${esc(b.plan||'')}</td>`+['CHO','REP','AUX1','AUX2'].concat(AS_PEG.some(b=>b.roles.AUX3)?['AUX3']:[]).map(k=>{const n=b.roles[k];if(!n)return '<td class="mut">—</td>';const p=asBuscar(n);
       return `<td>${esc(tit(p?p.nom:n))}${p?'':' <span class="tag" style="background:#fff3cd;color:#8a6d00">nuevo</span>'}</td>`}).join('')+'</tr>').join('')+
     `</tbody></table><div class="mut" style="font-size:12px;margin-top:6px">${AS_PEG.length} ruta(s) · “nuevo” = se agrega a tu lista de personal con su cargo.</div>`;
   ok.textContent=`✔ Registrar asistencia (${AS_PEG.length} ruta${AS_PEG.length>1?'s':''})`}
-function asPegAplicar(){if(!AS_PEG.length)return;let nuevos=0;const fechas=new Set();
-  const cf=[...new Set(AS_PEG.map(b=>b.fecha))].filter(asConfDe);
-  if(cf.length&&!confirm(`El ${cf.map(fmtF).join(', ')} ya está confirmado. ¿Reabrir y actualizar con este registro?`))return;
+function asPegAplicar(){if(asAplicar(AS_PEG)===false)return;$('#asPegM').classList.add('hide');$('#asPegTxt').value=''}
+function asAplicar(BL){if(!BL.length)return false;let nuevos=0;const fechas=new Set();
+  const cf=[...new Set(BL.map(b=>b.fecha))].filter(asConfDe);
+  if(cf.length&&!confirm(`El ${cf.map(fmtF).join(', ')} ya está confirmado. ¿Reabrir y actualizar con este registro?`))return false;
   cf.forEach(f=>{const d=AS.dias[f]||{};for(const [id,v] of Object.entries(d))if(v.auto){delete v.e;delete v.auto;if(!v.r&&!v.o&&!v.h)delete d[id]}delete AS.conf[f]});
-  for(const b of AS_PEG){const d=asDia(b.fecha);fechas.add(b.fecha);
+  for(const b of BL){const d=asDia(b.fecha);fechas.add(b.fecha);
+    if(b.reemplazar){for(const [id,v] of Object.entries(d))if(v.r&&v.r.split(' ')[0]===b.ruta&&v.rol){delete v.rol;v.r='';if(v.e==='P'&&!v.o){delete v.e;delete v.h}if(!v.e&&!v.o)delete d[id]}
+      AS.plan=AS.plan||{};const P=AS.plan[b.fecha]||(AS.plan[b.fecha]={});if(b.plan)P[b.ruta]=b.plan;else delete P[b.ruta]}
     if(b.plan){AS.plan=AS.plan||{};(AS.plan[b.fecha]=AS.plan[b.fecha]||{})[b.ruta]=b.plan}
     for(const [k,nom] of Object.entries(b.roles)){let p=asBuscar(nom);
       if(!p){p={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),nom:nom.toUpperCase().replace(/\s+/g,' ').trim(),dni:'',cargo:asCargoDe(k),ruta:'',act:true};AS.personal.push(p);nuevos++}
@@ -2548,8 +2601,8 @@ function asPegAplicar(){if(!AS_PEG.length)return;let nuevos=0;const fechas=new S
       for(const [id,v] of Object.entries(d))if(id!==p.id&&v.r&&v.r.split(' ')[0]===b.ruta&&v.rol===k){delete v.rol;v.r='';if(v.e==='P'&&!v.o)delete v.e;if(!v.e&&!v.o)delete d[id]}
       const v=d[p.id]||(d[p.id]={});v.r=b.ruta;v.rol=k;delete v.auto;if(v.e!=='T')v.e='P';if(!v.h&&b.fecha===hoyLima())v.h=asHora()}}
   if(nuevos)asMaestro();fechas.forEach(f=>asGuardar(f));
-  const f=[...fechas].sort().pop();$('#asFecha').value=f;$('#asPegM').classList.add('hide');$('#asPegTxt').value='';asRender();
-  toast(`✔ Asistencia registrada: ${AS_PEG.length} ruta(s)${nuevos?` · ${nuevos} persona(s) nueva(s) en Personal`:''}`)}
+  const f=[...fechas].sort().pop();$('#asFecha').value=f;asRender();
+  toast(`✔ Asistencia registrada: ${BL.length} ruta(s)${nuevos?` · ${nuevos} persona(s) nueva(s) en Personal`:''}`);return true}
 $('#asPegar').onclick=()=>{$('#asPegM').classList.remove('hide');asPegPrev();setTimeout(()=>$('#asPegTxt').focus(),50)};
 $('#asPegClose').onclick=()=>$('#asPegM').classList.add('hide');
 $('#asPegTxt').addEventListener('input',asPegPrev);
